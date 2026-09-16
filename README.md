@@ -8,10 +8,15 @@
 
 A full-stack mobile application that uses a custom-trained YOLO object detection model to scan, identify, and calculate complex Japanese Riichi Mahjong hands via the device camera.
 
+Web:
+*[Web App](https://riichi-mahjong-calculator.web.app/)*
+
 Android:
 *[Download Via Expo](https://expo.dev/accounts/lambdev/projects/riichi-calculator/builds/949dac8d-ec75-4cf2-8504-9d67f266f2a6)*
 
 iOS support is currently under development :)
+
+Note: The Web App may perform worse than the downloaded app due to missing native camera settings
 
 ---
 
