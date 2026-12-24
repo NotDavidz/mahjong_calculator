@@ -14,6 +14,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.detector import detect_tiles, split_rows
+from app.meld_repair import repair_melds
 from app.melds import parse_melds
 from app.schemas import HandRequest
 from app.scoring import score_hand
@@ -64,6 +65,11 @@ def analyze_image(file: UploadFile = File(...)):
         closed_hand = [d.name for d in top_row]
         called_tiles = [d.name for d in bottom_row]
         meld_options = parse_melds(called_tiles)
+        unread_tiles = []
+        if not meld_options:
+            repaired, unread_tiles = repair_melds(bottom_row, closed_hand)
+            meld_options = [repaired] if repaired else []
+            logger.info("Repaired melds: %s | Unread: %s", repaired, unread_tiles)
     except Exception:
         logger.exception("Unhandled error in /analyze-image")
         raise HTTPException(status_code=500, detail="Internal image processing error.")
@@ -78,6 +84,8 @@ def analyze_image(file: UploadFile = File(...)):
         "closed_hand_parsed": group_by_suit(closed_hand),
         "bottom_row_raw": called_tiles,
         "meld_options": meld_options,
+        # Called tiles that fit no meld. Guessed melds are marked "needs_review".
+        "unread_tiles": unread_tiles,
         "requires_user_disambiguation": len(meld_options) > 1,
         "debug_y_axis_split": split_y,
         "debug_raw_detections": [

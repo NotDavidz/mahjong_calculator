@@ -2,8 +2,9 @@ import cv2
 import numpy as np
 from fastapi.testclient import TestClient
 
-from app.detector import Detection, split_rows
+from app.detector import split_rows
 from app.main import app
+from app.tiles import Detection
 
 client = TestClient(app)
 

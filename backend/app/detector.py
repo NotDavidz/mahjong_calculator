@@ -1,14 +1,13 @@
 """Find tiles in a photo with the YOLO ONNX model and sort them into rows."""
 
 import logging
-from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
 import numpy as np
 import onnxruntime as ort
 
-from app.tiles import CLASS_NAMES
+from app.tiles import CLASS_NAMES, Detection
 
 logger = logging.getLogger("mahjong-api")
 
@@ -16,18 +15,10 @@ MODEL_PATH = Path(__file__).with_name("best.onnx")
 INPUT_SIZE = 640
 CONFIDENCE_THRESHOLD = 0.30
 NMS_IOU_THRESHOLD = 0.5
+# Weaker readings are not detections, but they help repair a misread meld.
+ALTERNATIVE_THRESHOLD = 0.02
 # Rows count as separate when the gap between them exceeds this share of a tile's height.
 ROW_GAP_RATIO = 0.75
-
-
-@dataclass
-class Detection:
-    name: str
-    confidence: float
-    x_center: float
-    y_center: float
-    width: float
-    height: float
 
 
 def _load_session() -> ort.InferenceSession:
@@ -64,6 +55,16 @@ def _letterbox(img: np.ndarray) -> tuple[np.ndarray, float, float, float]:
     return img, ratio, pad_x, pad_y
 
 
+def _alternatives(corner_box: np.ndarray, all_boxes: np.ndarray, all_scores: np.ndarray) -> dict[str, float]:
+    """Best score per class among every candidate box covering the same spot."""
+    top_left = np.maximum(corner_box[:2], all_boxes[:, :2])
+    bottom_right = np.minimum(corner_box[:2] + corner_box[2:], all_boxes[:, :2] + all_boxes[:, 2:])
+    overlap = np.clip(bottom_right - top_left, 0, None).prod(axis=1)
+    union = corner_box[2:].prod() + all_boxes[:, 2:].prod(axis=1) - overlap
+    best = all_scores[overlap > union * NMS_IOU_THRESHOLD].max(axis=0)
+    return {CLASS_NAMES[i]: float(best[i]) for i in np.flatnonzero(best > ALTERNATIVE_THRESHOLD)}
+
+
 def detect_tiles(img: np.ndarray) -> list[Detection]:
     """Detect tiles in a BGR image. Coordinates are in the original image's pixels."""
     padded, ratio, pad_x, pad_y = _letterbox(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
@@ -85,6 +86,9 @@ def detect_tiles(img: np.ndarray) -> list[Detection]:
         corner_boxes.tolist(), scores.tolist(), CONFIDENCE_THRESHOLD, NMS_IOU_THRESHOLD
     )
 
+    all_boxes = np.column_stack(
+        [predictions[:, :2] - predictions[:, 2:4] / 2, predictions[:, 2:4]]
+    )
     detections = [
         Detection(
             name=CLASS_NAMES[class_ids[i]],
@@ -93,6 +97,7 @@ def detect_tiles(img: np.ndarray) -> list[Detection]:
             y_center=float((boxes[i, 1] - pad_y) / ratio),
             width=float(boxes[i, 2] / ratio),
             height=float(boxes[i, 3] / ratio),
+            alternatives=_alternatives(corner_boxes[i], all_boxes, predictions[:, 4:]),
         )
         for i in np.array(kept).flatten()
     ]

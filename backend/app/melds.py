@@ -1,15 +1,10 @@
 """Split the row of called tiles into melds."""
 
-from app.tiles import BACK, SUIT_NAMES, digit_value, sort_digits, split_tile
-
-
-def _face(name: str) -> str:
-    """Tile identity with red fives treated as ordinary fives."""
-    return "5" + name[1] if name[0] == "0" else name
+from app.tiles import BACK, SUIT_NAMES, digit_value, sort_digits, split_tile, tile_face
 
 
 def _is_set(names: list[str]) -> bool:
-    return BACK not in names and len({_face(n) for n in names}) == 1
+    return BACK not in names and len({tile_face(n) for n in names}) == 1
 
 
 def _is_run(names: list[str]) -> bool:
@@ -28,7 +23,7 @@ def _is_closed_kan(names: list[str]) -> bool:
     return first == last == BACK and (inner == [BACK, BACK] or _is_set(inner))
 
 
-def _to_meld(meld_type: str, names: list[str], is_open: bool) -> dict:
+def make_meld(meld_type: str, names: list[str], is_open: bool) -> dict:
     visible = [n for n in names if n != BACK] or ["haku", "haku"]
     pairs = [split_tile(n) for n in visible]
     digits = "".join(digit for digit, _ in pairs)
@@ -57,15 +52,15 @@ def parse_melds(names: list[str]) -> list[list[dict]]:
     if len(names) >= 4:
         four = names[:4]
         if _is_closed_kan(four):
-            candidates.append(_to_meld("kan", four, is_open=False))
+            candidates.append(make_meld("kan", four, is_open=False))
         elif _is_set(four):
-            candidates.append(_to_meld("kan", four, is_open=True))
+            candidates.append(make_meld("kan", four, is_open=True))
     if len(names) >= 3:
         three = names[:3]
         if _is_set(three):
-            candidates.append(_to_meld("pon", three, is_open=True))
+            candidates.append(make_meld("pon", three, is_open=True))
         elif _is_run(three):
-            candidates.append(_to_meld("chi", three, is_open=True))
+            candidates.append(make_meld("chi", three, is_open=True))
 
     readings = []
     for meld in candidates:

@@ -5,6 +5,8 @@ Detected tiles use the model's class names: ``"1m"``-``"9m"`` / ``p`` / ``s``,
 for a face-down tile. The scoring API uses suit names plus digit strings.
 """
 
+from dataclasses import dataclass, field
+
 BACK = "back"
 
 # Order matters: it is the class order the ONNX model was trained with.
@@ -21,6 +23,25 @@ HONOR_DIGITS = {
 }
 
 SUIT_NAMES = {"m": "man", "p": "pin", "s": "sou", "z": "honors"}
+
+
+@dataclass
+class Detection:
+    """One tile found in a photo. Coordinates are in the photo's pixels."""
+
+    name: str
+    confidence: float
+    x_center: float
+    y_center: float
+    width: float
+    height: float
+    # What else the model saw in the same spot, as {class name: score}.
+    alternatives: dict[str, float] = field(default_factory=dict)
+
+
+def tile_face(name: str) -> str:
+    """Tile identity with red fives treated as ordinary fives."""
+    return "5" + name[1] if name[0] == "0" else name
 
 
 def split_tile(name: str) -> tuple[str, str]:
