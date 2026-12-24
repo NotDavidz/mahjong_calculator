@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Riichi Mahjong Calculator",
+  "short_name": "Riichi",
+  "description": "Scan a riichi mahjong hand and calculate its han, fu and points.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14503F",
+  "theme_color": "#14503F",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
