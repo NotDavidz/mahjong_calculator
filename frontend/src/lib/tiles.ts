@@ -1,4 +1,4 @@
-import type { Meld, MeldChoice, Suit } from '../types';
+import type { GameMode, Meld, MeldChoice, PlayerCount, Suit } from '../types';
 
 /**
  * Tiles use the detector's names: "1m"-"9m" (also p and s), "0m" for a red
@@ -49,6 +49,20 @@ const tileName = (suit: Suit, digit: string) =>
 
 export const meldTiles = (meld: Meld): string[] =>
   [...meld.tiles].map(digit => tileName(meld.suit, digit));
+
+/** The kind of meld the player would pick to get this one. */
+export const choiceOf = (meld: Meld): MeldChoice =>
+  meld.meld_type === 'pon' || meld.meld_type === 'chi'
+    ? meld.meld_type
+    : meld.is_open
+      ? 'kan'
+      : 'ankan';
+
+export const playerCount = (mode: GameMode): PlayerCount => (mode === 'four' ? 4 : 3);
+
+/** Sanma leaves out the 2 to 8 of characters. */
+export const isInGame = (tile: string, mode: GameMode): boolean =>
+  mode !== 'sanma' || !/^[02-8]m$/.test(tile);
 
 /** Tiles as they sit on the table: a closed kan has its outer tiles face down. */
 export const meldDisplayTiles = (meld: Meld): string[] => {

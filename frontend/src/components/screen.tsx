@@ -10,14 +10,14 @@ type Props = {
   backLabel: string;
   onBack: () => void;
   /** Position in the flow, from 1 to 3. */
-  step: number;
+  step?: number;
   langLabel: string;
   onToggleLang: () => void;
   /** Sits on the felt at the top. */
-  hero: ReactNode;
+  hero?: ReactNode;
   heroColor?: string;
   /** Stays within thumb reach at the bottom. */
-  footer: ReactNode;
+  footer?: ReactNode;
   children?: ReactNode;
 };
 
@@ -50,29 +50,36 @@ export const Screen = ({
           </TouchableOpacity>
           <View style={styles.heading}>
             <Text style={styles.title}>{title}</Text>
-            <View style={styles.steps}>
-              {[1, 2, 3].map(n => (
-                <View key={n} style={[styles.step, n <= step && styles.stepDone]} />
-              ))}
-            </View>
+            {step && (
+              <View style={styles.steps}>
+                {[1, 2, 3].map(n => (
+                  <View key={n} style={[styles.step, n <= step && styles.stepDone]} />
+                ))}
+              </View>
+            )}
           </View>
           <LangButton label={langLabel} onPress={onToggleLang} />
         </View>
       </View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         style={[styles.scroll, !children && { backgroundColor: heroColor }]}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={[styles.hero, { backgroundColor: heroColor }]}>
-          <View style={styles.column}>{hero}</View>
-        </View>
+        {hero && (
+          <View style={[styles.hero, { backgroundColor: heroColor }]}>
+            <View style={styles.column}>{hero}</View>
+          </View>
+        )}
         {children && <View style={[styles.column, styles.body]}>{children}</View>}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <View style={[styles.column, styles.footerContent]}>{footer}</View>
-      </View>
+      {footer && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <View style={[styles.column, styles.footerContent]}>{footer}</View>
+        </View>
+      )}
     </View>
   );
 };

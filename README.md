@@ -39,6 +39,8 @@ In addition to the ONNX model in the repo, here is the training set and model av
 * **Complex Game Logic Engine:** Calculates complete Japanese Riichi Mahjong game states, including Han, Fu, valid Yaku, Dora/Ura-Dora, and edge-cases like Red 5s (Aka Dora) and Tenhou.
 * **Native Device Integration:** Leverages Expo Camera and native Android FileSystem APIs to capture, compress, and stream high-quality multipart images to the backend.
 * **Data Collection Pipeline:** Features an isolated, permissions-safe pipeline that automatically saves valid scans to the local device gallery to continuously build training datasets for model refinement.
+* **Full Game Beta:** Tracks a whole game for four players, sanma (with kita) or three players with every tile. Handles riichi sticks, honba, dealer changes, draws, double ron and final placement, and scans the winner's hand to work out the point transfer.
+* **Share Links:** A finished or ongoing game fits in a link that shows every round. The game is stored in the link itself, so there is no account or database.
 * **Bilingual UI:** Full localization support for English and Simplified Chinese (中文).
 
 ---

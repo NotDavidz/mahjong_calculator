@@ -1,0 +1,238 @@
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icon';
+import { LangButton } from '@/components/screen';
+import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
+import { useLocale } from '@/i18n/locale';
+import { playerName, roundLabel } from '@/lib/describe-game';
+import { RIICHI_STICK, seatWind, type Game, type Table } from '@/lib/game';
+import { PlayerPanel } from './player-panel';
+
+/** Below this height, the panels turned sideways need smaller text. */
+const SMALL_SCREEN = 740;
+
+type Props = {
+  game: Game;
+  table: Table;
+  /** Turn each panel towards its player, for a phone lying on the table. */
+  facePlayers: boolean;
+  /** Set when the dealer may choose to end the game now. */
+  stopHint: string | null;
+  notice: string | null;
+  onBack: () => void;
+  onWin: (player: number) => void;
+  onToggleRiichi: (player: number) => void;
+  onDraw: () => void;
+  onOpenLog: () => void;
+  onShare: () => void;
+  onUndo: (() => void) | null;
+  onMore: () => void;
+  onEnd: () => void;
+};
+
+/** The table seen from above. Play runs counterclockwise from the bottom seat. */
+export const GameTable = ({
+  game,
+  table,
+  facePlayers,
+  stopHint,
+  notice,
+  onBack,
+  onWin,
+  onToggleRiichi,
+  onDraw,
+  onOpenLog,
+  onShare,
+  onUndo,
+  onMore,
+  onEnd,
+}: Props) => {
+  const { t, locale, langLabel, onToggleLang } = useLocale();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+
+  const seat = (player: number, layout: 'wide' | 'tall', angle: number) => {
+    const hasRiichi = game.riichi.includes(player);
+    // The stick is on the table as soon as it is declared.
+    const score = table.scores[player] - (hasRiichi ? RIICHI_STICK : 0);
+    return (
+      <Turned angle={facePlayers ? angle : 0}>
+        <PlayerPanel
+          t={t}
+          name={playerName(game, player, t)}
+          wind={seatWind(player, table)}
+          score={score}
+          change={score - game.rules.startPoints}
+          compact={height < SMALL_SCREEN}
+          layout={facePlayers ? 'wide' : layout}
+          hasRiichi={hasRiichi}
+          canRiichi={hasRiichi || score >= RIICHI_STICK}
+          onWin={() => onWin(player)}
+          onToggleRiichi={() => onToggleRiichi(player)}
+        />
+      </Turned>
+    );
+  };
+
+  return (
+    <View style={[styles.screen, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={t.back}
+          onPress={onBack}
+          style={styles.back}
+        >
+          <Icon name="back" color={Colors.onFelt} size={26} />
+        </TouchableOpacity>
+        <Text style={styles.tip} numberOfLines={1}>
+          {notice ?? t.game.tapWinner}
+        </Text>
+        <LangButton label={langLabel} onPress={onToggleLang} />
+      </View>
+
+      <View style={styles.table}>
+        <View style={styles.end}>{seat(2, 'wide', 180)}</View>
+        <View style={styles.middle}>
+          {table.scores.length === 4 && <View style={styles.side}>{seat(3, 'tall', 90)}</View>}
+          <View style={styles.center}>
+            <Text style={[styles.round, locale === 'zh' && styles.roundZh]} numberOfLines={1}>{roundLabel(table, t)}</Text>
+            <View style={styles.counters}>
+              <Counter label={t.game.honba} value={table.honba} />
+              <Counter label={t.game.sticks} value={table.sticks + game.riichi.length} />
+            </View>
+          </View>
+          <View style={styles.side}>{seat(1, 'tall', -90)}</View>
+        </View>
+        <View style={styles.end}>{seat(0, 'wide', 0)}</View>
+      </View>
+
+      {stopHint && (
+        <View style={styles.stop}>
+          <Text style={styles.stopText}>{stopHint}</Text>
+          <Button label={t.game.end} variant="quiet" onPress={onEnd} />
+        </View>
+      )}
+
+      <View style={styles.toolbar}>
+        <Button label={t.game.draw} variant="outline" onPress={onDraw} style={styles.draw} />
+        <Tool icon="history" label={t.game.log} onPress={onOpenLog} />
+        <Tool icon="share" label={t.game.share} onPress={onShare} />
+        <Tool icon="undo" label={t.undo} onPress={onUndo} />
+        <Tool icon="more" label={t.game.more} onPress={onMore} />
+      </View>
+    </View>
+  );
+};
+
+/** Rotates its content by a multiple of 90 degrees and still fills the space. */
+const Turned = ({ angle, children }: { angle: number; children: ReactNode }) => {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  if (angle === 0) return children;
+  const sideways = angle % 180 !== 0;
+  return (
+    <View
+      style={styles.turned}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize({ width: layout.width, height: layout.height })
+      }
+    >
+      {size && (
+        <View
+          style={{
+            // Taken out of the layout, or a sideways panel would stretch its own seat.
+            position: 'absolute',
+            width: sideways ? size.height : size.width,
+            height: sideways ? size.width : size.height,
+            left: sideways ? (size.width - size.height) / 2 : 0,
+            top: sideways ? (size.height - size.width) / 2 : 0,
+            transform: [{ rotate: `${angle}deg` }],
+          }}
+        >
+          {children}
+        </View>
+      )}
+    </View>
+  );
+};
+
+const Counter = ({ label, value }: { label: string; value: number }) => (
+  <View style={styles.counter} accessible accessibilityLabel={`${label} ${value}`}>
+    <Text style={[styles.counterValue, value === 0 && styles.zero]}>{value}</Text>
+    <Text style={styles.counterLabel}>{label}</Text>
+  </View>
+);
+
+type ToolProps = { icon: IconName; label: string; onPress: (() => void) | null };
+
+const Tool = ({ icon, label, onPress }: ToolProps) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    accessibilityState={{ disabled: !onPress }}
+    disabled={!onPress}
+    onPress={onPress ?? undefined}
+    style={[styles.tool, !onPress && styles.disabled]}
+  >
+    <Icon name={icon} color={Colors.onFelt} />
+    <Text style={styles.toolLabel} numberOfLines={1}>
+      {label}
+    </Text>
+  </TouchableOpacity>
+);
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MAX_CONTENT_WIDTH,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    gap: 12,
+  },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  back: { width: 52, height: 44, justifyContent: 'center' },
+  tip: {
+    flex: 1,
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    color: Colors.onFeltMuted,
+    textAlign: 'center',
+  },
+  table: { flex: 1, maxHeight: 680, gap: 10 },
+  end: { flex: 1, minHeight: 96, maxHeight: 132 },
+  middle: { flex: 2.4, flexDirection: 'row', gap: 10 },
+  side: { flex: 1, minWidth: 0 },
+  turned: { flex: 1 },
+  center: { flex: 1.05, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  round: {
+    fontFamily: Fonts.display,
+    fontSize: 40,
+    lineHeight: 46,
+    color: Colors.onFelt,
+    textAlign: 'center',
+  },
+  // Chinese characters are much wider than condensed Latin letters.
+  roundZh: { fontSize: 31 },
+  counters: { flexDirection: 'row', gap: 18 },
+  counter: { alignItems: 'center' },
+  counterValue: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, color: Colors.selected },
+  zero: { color: Colors.onFeltMuted },
+  counterLabel: { fontFamily: Fonts.body, fontSize: 13, color: Colors.onFeltMuted },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  stopText: {
+    flex: 1,
+    fontFamily: Fonts.body,
+    fontSize: 15,
+    lineHeight: 19,
+    color: Colors.onFelt,
+  },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  draw: { flex: 1, marginRight: 6 },
+  tool: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  toolLabel: { fontFamily: Fonts.body, fontSize: 12, color: Colors.onFeltMuted },
+  disabled: { opacity: 0.3 },
+});

@@ -1,4 +1,11 @@
 export type Wind = 'east' | 'south' | 'west' | 'north';
+export type PlayerCount = 3 | 4;
+/**
+ * - four: ordinary four-player mahjong
+ * - sanma: three players without the 2 to 8 of characters, no chi, norths set aside as kita
+ * - three: three players with the full set of tiles and the four-player rules
+ */
+export type GameMode = 'four' | 'sanma' | 'three';
 export type RiichiStatus = 'none' | 'riichi' | 'double';
 export type Suit = 'man' | 'pin' | 'sou' | 'honors';
 
@@ -15,8 +22,12 @@ export type Meld = {
   needs_review?: boolean;
 };
 
+/** The tiles of a complete hand. Kita are norths set aside in sanma. */
+export type HandTiles = { hand: string[]; melds: Meld[]; kita: number };
+
 /** Everything about the win other than the tiles themselves. */
 export type GameContext = {
+  mode: GameMode;
   isTsumo: boolean;
   riichi: RiichiStatus;
   isIppatsu: boolean;
@@ -43,6 +54,8 @@ export type ScanResult = {
   meld_options: Meld[][];
   /** Called tiles that fit no meld. Missing from older backends. */
   unread_tiles?: string[];
+  /** Sanma only. Missing from older backends. */
+  kita?: number;
 };
 
 export type ScoredYaku = { name: string; han: number | 'Yakuman' };

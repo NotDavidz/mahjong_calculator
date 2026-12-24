@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Platform } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { LocaleProvider } from '@/i18n/locale';
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -20,7 +21,7 @@ export default function RootLayout() {
   if (!loaded && !error && Platform.OS !== 'web') return null;
 
   return (
-    <>
+    <LocaleProvider>
       <Head>
         <title>Riichi Mahjong Calculator</title>
         <meta
@@ -38,6 +39,6 @@ export default function RootLayout() {
       <Stack
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.page } }}
       />
-    </>
+    </LocaleProvider>
   );
 }

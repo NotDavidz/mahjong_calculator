@@ -14,8 +14,8 @@ type Props = {
   label: string;
   onPress: () => void;
   icon?: IconName;
-  /** "quiet" is for the felt background. */
-  variant?: 'primary' | 'secondary' | 'quiet';
+  /** "quiet" and "outline" are for the felt background. */
+  variant?: 'primary' | 'secondary' | 'quiet' | 'outline';
   disabled?: boolean;
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: Colors.red, borderBottomWidth: 4, borderBottomColor: Colors.redDark },
   secondary: { backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.line },
   quiet: { backgroundColor: Colors.feltDark },
+  outline: { borderWidth: 1.5, borderColor: Colors.feltLine },
   disabled: { opacity: 0.4 },
   label: { fontFamily: Fonts.strong, fontSize: 16, flexShrink: 1, textAlign: 'center' },
   primaryLabel: { fontSize: 18 },

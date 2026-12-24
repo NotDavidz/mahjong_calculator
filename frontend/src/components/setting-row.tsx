@@ -27,25 +27,31 @@ export const SwitchRow = ({ label, value, onChange }: SwitchRowProps) => (
   </SettingRow>
 );
 
-type CounterRowProps = { label: string; value: number; onChange: (value: number) => void };
+type CounterRowProps = {
+  label: string;
+  value: number;
+  min?: number;
+  step?: number;
+  onChange: (value: number) => void;
+};
 
-export const CounterRow = ({ label, value, onChange }: CounterRowProps) => (
+export const CounterRow = ({ label, value, min = 0, step = 1, onChange }: CounterRowProps) => (
   <SettingRow label={label}>
     <View style={styles.counter}>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={`${label} -`}
-        disabled={value === 0}
-        onPress={() => onChange(value - 1)}
-        style={[styles.counterButton, value === 0 && styles.disabled]}
+        disabled={value <= min}
+        onPress={() => onChange(value - step)}
+        style={[styles.counterButton, value <= min && styles.disabled]}
       >
         <Icon name="minus" color={Colors.ink} size={18} />
       </TouchableOpacity>
-      <Text style={styles.counterValue}>{value}</Text>
+      <Text style={styles.counterValue}>{value.toLocaleString('en-US')}</Text>
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={`${label} +`}
-        onPress={() => onChange(value + 1)}
+        onPress={() => onChange(value + step)}
         style={styles.counterButton}
       >
         <Icon name="plus" color={Colors.ink} size={18} />

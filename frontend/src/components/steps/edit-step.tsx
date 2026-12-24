@@ -12,6 +12,8 @@ import { TileKeyboard } from '@/components/tile-keyboard';
 import { Colors, Fonts } from '@/constants/theme';
 import type { Translation } from '@/i18n/translations';
 import {
+  choiceOf,
+  isInGame,
   isUsedUp,
   meldFromTile,
   meldTiles,
@@ -19,23 +21,25 @@ import {
   sortTiles,
   tilesMissing,
 } from '@/lib/tiles';
-import type { Meld, MeldChoice, Suit } from '@/types';
+import type { GameMode, HandTiles, Meld, MeldChoice, Suit } from '@/types';
 
 const MAX_MELDS = 4;
 const MELD_CHOICES: MeldChoice[] = ['pon', 'chi', 'kan', 'ankan'];
 
-type Tiles = { hand: string[]; melds: Meld[] };
+const MAX_KITA = 4;
 
 /** What the keyboard acts on. A null index adds; otherwise that item is replaced. */
 type Target = { area: 'hand' | 'melds'; index: number | null };
 const ADD_TO_HAND: Target = { area: 'hand', index: null };
 
-type Props = Tiles & {
+type Props = {
   t: Translation;
+  mode: GameMode;
+  tiles: HandTiles;
   notice: string | null;
   langLabel: string;
   onToggleLang: () => void;
-  onChange: (tiles: Tiles) => void;
+  onChange: (tiles: HandTiles) => void;
   onBack: () => void;
   onNext: () => void;
 };
@@ -46,18 +50,11 @@ const without = <T,>(items: T[], index: number | null) => items.filter((_, i) =>
 const place = <T,>(items: T[], index: number | null, item: T) =>
   index === null ? [...items, item] : items.map((old, i) => (i === index ? item : old));
 
-const choiceOf = (meld: Meld): MeldChoice =>
-  meld.meld_type === 'pon' || meld.meld_type === 'chi'
-    ? meld.meld_type
-    : meld.is_open
-      ? 'kan'
-      : 'ankan';
-
 export const EditStep = ({
   t,
   notice,
-  hand,
-  melds,
+  mode,
+  tiles,
   langLabel,
   onToggleLang,
   onChange,
@@ -68,8 +65,10 @@ export const EditStep = ({
   const [suit, setSuit] = useState<Suit>('man');
   const [meldType, setMeldType] = useState<MeldChoice>('pon');
   const [redFiveOptions, setRedFiveOptions] = useState<Meld[] | null>(null);
-  const [history, setHistory] = useState<Tiles[]>([]);
+  const [history, setHistory] = useState<HandTiles[]>([]);
 
+  const { hand, melds, kita } = tiles;
+  const isSanma = mode === 'sanma';
   const { area, index } = target;
   const missing = tilesMissing(hand, melds);
 
@@ -78,9 +77,9 @@ export const EditStep = ({
     setRedFiveOptions(null);
   };
 
-  const change = (next: Partial<Tiles>) => {
-    setHistory([...history, { hand, melds }]);
-    onChange({ hand, melds, ...next });
+  const change = (next: Partial<HandTiles>) => {
+    setHistory([...history, tiles]);
+    onChange({ ...tiles, ...next });
   };
 
   const undo = () => {
@@ -138,8 +137,10 @@ export const EditStep = ({
   const used = [
     ...(area === 'hand' ? without(hand, index) : hand),
     ...(area === 'melds' ? without(melds, index) : melds).flatMap(meldTiles),
+    ...Array<string>(kita).fill('pei'),
   ];
   const isKeyDisabled = (tile: string) => {
+    if (!isInGame(tile, mode)) return true;
     if (area === 'hand') return (index === null && missing <= 0) || isUsedUp(tile, used);
     const picked = meldFromTile(meldType, tile);
     if ('error' in picked) return true;
@@ -189,6 +190,8 @@ export const EditStep = ({
             melds={melds}
             selectedIndex={area === 'melds' ? index : null}
             onPressMeld={selectMeld}
+            kita={kita}
+            onPressKita={() => change({ kita: kita - 1 })}
           >
             {melds.length < MAX_MELDS && (
               <TouchableOpacity
@@ -205,6 +208,17 @@ export const EditStep = ({
               >
                 <Icon name="plus" color={Colors.onFelt} size={18} />
                 <Text style={styles.addMeldText}>{t.addMeld}</Text>
+              </TouchableOpacity>
+            )}
+            {isSanma && kita < MAX_KITA && (
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={isUsedUp('pei', used)}
+                onPress={() => change({ kita: kita + 1 })}
+                style={[styles.addMeld, isUsedUp('pei', used) && styles.disabled]}
+              >
+                <Icon name="plus" color={Colors.onFelt} size={18} />
+                <Text style={styles.addMeldText}>{t.kita}</Text>
               </TouchableOpacity>
             )}
           </MeldsView>
@@ -230,7 +244,7 @@ export const EditStep = ({
           {area === 'melds' && (
             <SegmentedControl
               label={t.melds}
-              options={MELD_CHOICES.map(value => ({ value, label: t.meldTypes[value] }))}
+              options={MELD_CHOICES.filter(value => !isSanma || value !== 'chi').map(value => ({ value, label: t.meldTypes[value] }))}
               value={meldType}
               onChange={changeMeldType}
             />

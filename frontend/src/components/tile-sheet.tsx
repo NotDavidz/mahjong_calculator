@@ -1,52 +1,35 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Fonts, GUTTER, MAX_CONTENT_WIDTH } from '@/constants/theme';
 import type { Translation } from '@/i18n/translations';
-import type { Suit } from '@/types';
+import { isInGame } from '@/lib/tiles';
+import type { GameMode, Suit } from '@/types';
 import { Button } from './button';
+import { Sheet } from './sheet';
 import { TileKeyboard } from './tile-keyboard';
 
 type Props = {
   t: Translation;
   title: string;
+  mode: GameMode;
   closeLabel: string;
   onSelect: (tile: string) => void;
   onClose: () => void;
 };
 
 /** A bottom sheet for picking a single tile. */
-export const TileSheet = ({ t, title, closeLabel, onSelect, onClose }: Props) => {
-  const insets = useSafeAreaInsets();
+export const TileSheet = ({ t, title, mode, closeLabel, onSelect, onClose }: Props) => {
   const [suit, setSuit] = useState<Suit>('man');
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={styles.scrim} onPress={onClose} aria-hidden />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]}>
-          <Text style={styles.title}>{title}</Text>
-          <TileKeyboard t={t} suit={suit} onChangeSuit={setSuit} onPress={onSelect} />
-          <Button label={closeLabel} variant="secondary" onPress={onClose} />
-        </View>
-      </View>
-    </Modal>
+    <Sheet title={title} onClose={onClose}>
+      <TileKeyboard
+        t={t}
+        suit={suit}
+        onChangeSuit={setSuit}
+        isDisabled={tile => !isInGame(tile, mode)}
+        onPress={onSelect}
+      />
+      <Button label={closeLabel} variant="secondary" onPress={onClose} />
+    </Sheet>
   );
 };
-
-const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: Colors.overlay },
-  sheet: {
-    width: '100%',
-    maxWidth: MAX_CONTENT_WIDTH,
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: GUTTER,
-    paddingTop: 20,
-    gap: 14,
-  },
-  title: { fontFamily: Fonts.display, fontSize: 24, color: Colors.ink },
-});

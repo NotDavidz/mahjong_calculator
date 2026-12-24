@@ -14,7 +14,8 @@ import { Colors, Fonts } from '@/constants/theme';
 import type { Locale, Translation } from '@/i18n/translations';
 import { getYakuName } from '@/i18n/yaku';
 import { availableOptions } from '@/lib/scoring';
-import type { GameContext, Meld, Wind } from '@/types';
+import { playerCount } from '@/lib/tiles';
+import type { GameContext, HandTiles, Wind } from '@/types';
 
 const WINDS: { value: Wind; glyph: string }[] = [
   { value: 'east', glyph: '東' },
@@ -23,13 +24,21 @@ const WINDS: { value: Wind; glyph: string }[] = [
   { value: 'north', glyph: '北' },
 ];
 
+/** What a tracked game already knows about the win. */
+export type GameFacts = {
+  /** E.g. "East 2, Honba 1" and "Aki, South, Riichi". */
+  round: string;
+  winner: string;
+  hasRiichi: boolean;
+};
+
 type Props = {
+  game?: GameFacts;
   t: Translation;
   locale: Locale;
   loading: boolean;
   notice: string | null;
-  hand: string[];
-  melds: Meld[];
+  tiles: HandTiles;
   winTileIndex: number | null;
   context: GameContext;
   langLabel: string;
@@ -43,10 +52,10 @@ type Props = {
 export const ContextStep = ({
   t,
   locale,
+  game,
   loading,
   notice,
-  hand,
-  melds,
+  tiles,
   winTileIndex,
   context,
   langLabel,
@@ -57,11 +66,15 @@ export const ContextStep = ({
   onCalculate,
 }: Props) => {
   const [picker, setPicker] = useState<'doraIndicators' | 'uraDoraIndicators' | null>(null);
-  const { isTsumo, seatWind } = context;
-  const { canRiichi, hasRiichi, canFirstTurnWin } = availableOptions(context, melds);
+  const { hand, melds, kita } = tiles;
+  const { isTsumo, seatWind, mode } = context;
+  const { canRiichi, hasRiichi, canFirstTurnWin } = availableOptions(context, tiles);
 
   const yaku = (name: string) => getYakuName(name, locale);
-  const windOptions = WINDS.map(wind => ({ ...wind, label: t.windNames[wind.value] }));
+  const windOptions = WINDS.slice(0, playerCount(mode)).map(wind => ({
+    ...wind,
+    label: t.windNames[wind.value],
+  }));
 
   return (
     <>
@@ -76,11 +89,12 @@ export const ContextStep = ({
           <View style={styles.hero}>
             <Text style={styles.prompt}>{t.winningTilePrompt}</Text>
             <HandView hand={hand} selectedIndex={winTileIndex} onPressTile={onSelectWinTile} />
-            <MeldsView melds={melds} />
+            <MeldsView melds={melds} kita={kita} />
           </View>
         }
         footer={
           <>
+            {game?.hasRiichi && !canRiichi && <Notice message={t.game.openRiichi} />}
             {notice && <Notice message={notice} />}
             {loading && <SlowHint message={t.slowServer} />}
             <Button
@@ -98,30 +112,46 @@ export const ContextStep = ({
           </>
         }
       >
-        <Section title={t.winType}>
-          <SegmentedControl
-            label={t.winType}
-            options={[
-              { value: 'tsumo', label: t.tsumo, hint: t.tsumoHint },
-              { value: 'ron', label: t.ron, hint: t.ronHint },
-            ]}
-            value={isTsumo ? 'tsumo' : 'ron'}
-            onChange={value => onChangeContext({ isTsumo: value === 'tsumo' })}
-          />
-        </Section>
+        {game && (
+          <Section title={game.round}>
+            <Text style={styles.facts}>{game.winner}</Text>
+          </Section>
+        )}
 
-        {canRiichi && (
-          <Section title={t.riichi}>
+        {!game && (
+          <Section title={t.winType}>
             <SegmentedControl
-              label={t.riichi}
+              label={t.winType}
               options={[
-                { value: 'none', label: t.none },
-                { value: 'riichi', label: t.riichi },
-                { value: 'double', label: t.doubleRiichi },
+                { value: 'tsumo', label: t.tsumo, hint: t.tsumoHint },
+                { value: 'ron', label: t.ron, hint: t.ronHint },
               ]}
-              value={context.riichi}
-              onChange={riichi => onChangeContext({ riichi })}
+              value={isTsumo ? 'tsumo' : 'ron'}
+              onChange={value => onChangeContext({ isTsumo: value === 'tsumo' })}
             />
+          </Section>
+        )}
+
+        {canRiichi && (!game || game.hasRiichi) && (
+          <Section title={t.riichi}>
+            {game ? (
+              <SwitchRow
+                label={t.doubleRiichi}
+                value={context.riichi === 'double'}
+                onChange={isDouble => onChangeContext({ riichi: isDouble ? 'double' : 'riichi' })}
+              />
+            ) : (
+              <SegmentedControl
+                label={t.riichi}
+                options={[
+                  { value: 'none', label: t.none },
+                  { value: 'riichi', label: t.riichi },
+                  { value: 'double', label: t.doubleRiichi },
+                ]}
+                value={context.riichi}
+                onChange={riichi => onChangeContext({ riichi })}
+              />
+            )}
             {hasRiichi && (
               <SwitchRow
                 label={yaku('Ippatsu')}
@@ -132,22 +162,24 @@ export const ContextStep = ({
           </Section>
         )}
 
-        <Section title={t.winds}>
-          <SegmentedControl
-            label={t.seatWind}
-            showLabel
-            options={windOptions}
-            value={seatWind}
-            onChange={wind => onChangeContext({ seatWind: wind })}
-          />
-          <SegmentedControl
-            label={t.roundWind}
-            showLabel
-            options={windOptions}
-            value={context.roundWind}
-            onChange={roundWind => onChangeContext({ roundWind })}
-          />
-        </Section>
+        {!game && (
+          <Section title={t.winds}>
+            <SegmentedControl
+              label={t.seatWind}
+              showLabel
+              options={windOptions}
+              value={seatWind}
+              onChange={wind => onChangeContext({ seatWind: wind })}
+            />
+            <SegmentedControl
+              label={t.roundWind}
+              showLabel
+              options={windOptions}
+              value={context.roundWind}
+              onChange={roundWind => onChangeContext({ roundWind })}
+            />
+          </Section>
+        )}
 
         <Section title={t.dora}>
           <DoraRow
@@ -169,11 +201,13 @@ export const ContextStep = ({
         </Section>
 
         <Section title={t.extras}>
-          <CounterRow
-            label={t.honba}
-            value={context.honba}
-            onChange={honba => onChangeContext({ honba })}
-          />
+          {!game && (
+            <CounterRow
+              label={t.honba}
+              value={context.honba}
+              onChange={honba => onChangeContext({ honba })}
+            />
+          )}
           {/* A win cannot be both off a kan and on the last tile. */}
           <SwitchRow
             label={yaku(isTsumo ? 'Rinshan Kaihou' : 'Chankan')}
@@ -203,6 +237,7 @@ export const ContextStep = ({
         <TileSheet
           t={t}
           title={t[picker]}
+          mode={mode}
           closeLabel={t.cancel}
           onSelect={tile => {
             onChangeContext({ [picker]: [...context[picker], tile] });
@@ -218,5 +253,6 @@ export const ContextStep = ({
 const styles = StyleSheet.create({
   // Leaves room for the winning tile to lift.
   hero: { gap: 20 },
+  facts: { fontFamily: Fonts.body, fontSize: 16, color: Colors.inkMuted },
   prompt: { fontFamily: Fonts.strong, fontSize: 17, color: Colors.onFelt },
 });

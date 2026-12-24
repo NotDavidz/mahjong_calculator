@@ -83,6 +83,8 @@ export const YAKU_NAMES: Record<string, Record<Locale, string>> = {
   // Bonus tiles
   Dora: { en: 'Bonus Tile (Dora)', zh: '宝牌' },
   'Aka Dora': { en: 'Red Five (Aka Dora)', zh: '赤宝牌' },
+  // Not from the library: the backend adds it for three players.
+  Kita: { en: 'North Dora (Kita)', zh: '拔北宝牌' },
   'Ura Dora': { en: 'Hidden Bonus Tile (Ura Dora)', zh: '里宝牌' },
 };
 
