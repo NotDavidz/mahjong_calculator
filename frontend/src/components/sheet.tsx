@@ -4,7 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, GUTTER, MAX_CONTENT_WIDTH } from '@/constants/theme';
 
-type Props = { title: string; onClose: () => void; children: ReactNode };
+type Props = {
+  /** Words, or a picture that says the same. */
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+};
 
 /** A panel that slides up from the bottom. Tapping outside closes it. */
 export const Sheet = ({ title, onClose, children }: Props) => {
@@ -19,7 +24,7 @@ export const Sheet = ({ title, onClose, children }: Props) => {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 12 }]}
           >
-            <Text style={styles.title}>{title}</Text>
+            {typeof title === 'string' ? <Text style={styles.title}>{title}</Text> : title}
             {children}
           </ScrollView>
         </View>

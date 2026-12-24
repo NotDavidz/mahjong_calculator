@@ -81,12 +81,12 @@ test('score tiers', () => {
 test('payments and total', () => {
   const pay = (points, additional_points, context) =>
     getPayments({ points, additional_points }, { ...DEFAULT_CONTEXT, ...context });
-  assert.deepEqual(pay(3900, 0, {}), { total: 3900, payments: [{ payer: 'discarder', points: 3900 }] });
+  assert.deepEqual(pay(3900, 0, {}), { total: 3900, payments: [] });
   assert.equal(pay(4000, 4000, { isTsumo: true }).total, 12000);
   assert.equal(pay(4000, 4000, { isTsumo: true, mode: 'sanma' }).total, 8000);
   assert.deepEqual(pay(1500, 900, { isTsumo: true, seatWind: 'south' }), {
     total: 3300,
-    payments: [{ payer: 'dealer', points: 1500 }, { payer: 'others', points: 900 }],
+    payments: [{ wind: 'east', points: 1500 }, { wind: 'west', points: 900 }, { wind: 'north', points: 900 }],
   });
 });
 

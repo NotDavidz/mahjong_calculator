@@ -4,7 +4,8 @@ import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Colors, Fonts } from '@/constants/theme';
 import { Icon } from './icon';
 
-const SettingRow = ({ label, children }: { label: string; children: ReactNode }) => (
+/** A label on the left and its control on the right. */
+export const SettingRow = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={styles.row}>
     <Text style={styles.label}>{label}</Text>
     {children}

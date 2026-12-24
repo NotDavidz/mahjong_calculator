@@ -75,7 +75,7 @@ export const MeldsView = ({
           key={index}
           accessibilityRole="button"
           accessibilityLabel={tiles.join(' ')}
-          accessibilityState={{ selected: index === selectedIndex }}
+          aria-selected={index === selectedIndex}
           disabled={!onPressMeld}
           onPress={() => onPressMeld?.(index)}
           style={[

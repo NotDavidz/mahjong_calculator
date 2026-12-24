@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Colors, Fonts } from '@/constants/theme';
 import type { Wind } from '@/types';
 
-const GLYPHS: Record<Wind, string> = { east: '東', south: '南', west: '西', north: '北' };
+export const WIND_GLYPHS: Record<Wind, string> = { east: '東', south: '南', west: '西', north: '北' };
 
 /** A seat wind. East, the dealer, stands out in red. */
 export const WindBadge = ({ wind, size = 30 }: { wind: Wind; size?: number }) => (
@@ -21,14 +21,15 @@ export const WindBadge = ({ wind, size = 30 }: { wind: Wind; size?: number }) =>
         wind === 'east' && styles.dealerGlyph,
       ]}
     >
-      {GLYPHS[wind]}
+      {WIND_GLYPHS[wind]}
     </Text>
   </View>
 );
 
 const styles = StyleSheet.create({
-  badge: { backgroundColor: Colors.card, alignItems: 'center', justifyContent: 'center' },
-  dealer: { backgroundColor: Colors.red },
+  badge: { backgroundColor: '#F1ECDD', alignItems: 'center', justifyContent: 'center' },
+  // The edge keeps it visible on the red of a yakuman.
+  dealer: { backgroundColor: Colors.red, borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.55)' },
   glyph: { fontFamily: Fonts.strong, color: Colors.ink },
   dealerGlyph: { color: Colors.onFelt },
 });

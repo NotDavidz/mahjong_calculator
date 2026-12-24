@@ -1,11 +1,12 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { Stick } from '@/components/stick';
+import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts } from '@/constants/theme';
 import type { Translation } from '@/i18n/translations';
 import { formatDelta } from '@/lib/describe-game';
 import { formatPoints } from '@/lib/scoring';
 import type { Wind } from '@/types';
-import { WindBadge } from './wind-badge';
 
 type Props = {
   t: Translation;
@@ -72,7 +73,8 @@ export const PlayerPanel = ({
       <TouchableOpacity
         accessibilityRole="switch"
         accessibilityLabel={`${t.riichi}: ${name}`}
-        accessibilityState={{ checked: hasRiichi, disabled: !canRiichi }}
+        aria-checked={hasRiichi}
+        aria-disabled={!canRiichi}
         disabled={!canRiichi}
         onPress={onToggleRiichi}
         style={[
@@ -86,7 +88,9 @@ export const PlayerPanel = ({
         {hasRiichi ? (
           <View style={styles.dot} />
         ) : (
-          <Text style={styles.riichiText}>{t.riichi}</Text>
+          <View style={styles.ghost}>
+            <Stick kind="riichi" width={48} />
+          </View>
         )}
       </TouchableOpacity>
     </View>
@@ -129,8 +133,8 @@ const styles = StyleSheet.create({
   },
   riichiWide: { width: 104 },
   riichiCompact: { width: 74 },
-  riichiOn: { backgroundColor: '#FBFAF5', borderColor: '#FBFAF5' },
-  riichiText: { fontFamily: Fonts.strong, fontSize: 16, color: Colors.onFeltMuted },
+  riichiOn: { backgroundColor: Colors.stick, borderColor: Colors.stick },
+  ghost: { opacity: 0.45 },
   dot: { width: 14, height: 14, borderRadius: 7, backgroundColor: Colors.red },
   disabled: { opacity: 0.35 },
 });

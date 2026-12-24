@@ -3,18 +3,17 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Section } from '@/components/screen';
+import { WinDetails } from '@/components/win-details';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
 import {
-  describeRound,
   formatDelta,
   playerName,
-  roundLabelWithHonba,
   valueLabel,
 } from '@/lib/describe-game';
 import { getStandings, type Game, type Replay, type RoundResult } from '@/lib/game';
 import { formatPoints } from '@/lib/scoring';
-import { WinDetails } from './win-details';
+import { RoundName, RoundOutcome } from './round-outcome';
 
 type Props = { game: Game; replay: Replay };
 
@@ -89,13 +88,16 @@ const RoundRow = ({ game, result: { round, before, deltas }, isOpen, onToggle }:
     <View style={styles.round}>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen, disabled: !canOpen }}
+        aria-expanded={isOpen}
+        aria-disabled={!canOpen}
         disabled={!canOpen}
         onPress={onToggle}
         style={styles.roundButton}
       >
         <View style={styles.roundHeader}>
-          <Text style={styles.roundLabel}>{roundLabelWithHonba(before, t)}</Text>
+          <View style={styles.roundName}>
+            <RoundName table={before} />
+          </View>
           <Text style={styles.outcome}>{wins.map(win => valueLabel(win, t)).join(' + ')}</Text>
           {canOpen && (
             <View style={isOpen && styles.flipped}>
@@ -103,7 +105,7 @@ const RoundRow = ({ game, result: { round, before, deltas }, isOpen, onToggle }:
             </View>
           )}
         </View>
-        <Text style={styles.outcome}>{describeRound(round, game, t)}</Text>
+        <RoundOutcome game={game} round={round} table={before} />
         <View style={styles.columns}>
           {deltas.map((delta, player) => (
             <Text
@@ -111,7 +113,7 @@ const RoundRow = ({ game, result: { round, before, deltas }, isOpen, onToggle }:
               style={[styles.delta, delta > 0 && styles.gain, delta < 0 && styles.loss]}
               numberOfLines={1}
             >
-              {formatDelta(delta)}
+              {delta !== 0 && formatDelta(delta)}
             </Text>
           ))}
         </View>
@@ -140,9 +142,9 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', gap: 6 },
   columnName: { flex: 1, fontFamily: Fonts.body, fontSize: 14, color: Colors.inkMuted },
   round: { borderTopWidth: 1, borderTopColor: Colors.line, marginTop: 10, gap: 10 },
-  roundButton: { paddingTop: 10, gap: 4 },
+  roundButton: { paddingTop: 12, gap: 8 },
   roundHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  roundLabel: { flex: 1, fontFamily: Fonts.strong, fontSize: 16, color: Colors.ink },
+  roundName: { flex: 1, alignItems: 'flex-start' },
   outcome: { fontFamily: Fonts.body, fontSize: 15, lineHeight: 20, color: Colors.inkMuted },
   delta: { flex: 1, fontFamily: Fonts.strong, fontSize: 15, color: Colors.inkMuted },
   flipped: { transform: [{ rotate: '180deg' }] },

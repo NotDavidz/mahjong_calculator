@@ -94,7 +94,7 @@ export type RoundResult = { round: Round; before: Table; after: Table; deltas: n
 
 export const RIICHI_STICK = 1000;
 const HONBA = 100;
-const WINDS: Wind[] = ['east', 'south', 'west', 'north'];
+export const WINDS: Wind[] = ['east', 'south', 'west', 'north'];
 
 export const windAt = (index: number): Wind => WINDS[index % 4];
 

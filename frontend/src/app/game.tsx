@@ -197,23 +197,8 @@ export default function GameScreen() {
   };
 
   if (flow.step && winInProgress) {
-    const { player, from } = winInProgress;
-    const hasRiichi = game.riichi.includes(player);
-    const facts = [
-      name(player),
-      t.windNames[seatWind(player, table)],
-      from === null || from === undefined ? t.tsumo : t.ron,
-      hasRiichi && t.riichi,
-    ];
     return (
-      <HandSteps
-        flow={flow}
-        game={{
-          round: roundLabelWithHonba(table, t),
-          winner: facts.filter(Boolean).join(', '),
-          hasRiichi,
-        }}
-      />
+      <HandSteps flow={flow} game={{ hasRiichi: game.riichi.includes(winInProgress.player) }} />
     );
   }
 
@@ -237,6 +222,8 @@ export default function GameScreen() {
     return (
       <>
         <RoundReview
+          // Starts afresh for each further winner.
+          key={pending.type === 'win' ? pending.wins.length : 0}
           game={game}
           result={playRound(table, pending)}
           endsGame={replay({ ...game, rounds: [...game.rounds, pending] }).isOver}
@@ -280,6 +267,7 @@ export default function GameScreen() {
                   ) : (
                     <Button
                       label={t.game.undoRound}
+                      icon="undo"
                       variant="secondary"
                       onPress={() => setSheet('undo')}
                       style={styles.half}
@@ -330,7 +318,7 @@ export default function GameScreen() {
       />
       {winSheet}
       {undoSheet}
-      {sheet === 'draw' && <DrawSheet game={game} onDone={review} onClose={() => setSheet(null)} />}
+      {sheet === 'draw' && <DrawSheet game={game} table={table} onDone={review} onClose={() => setSheet(null)} />}
       {sheet === 'more' && (
         <MoreSheet
           facePlayers={facePlayers}
@@ -352,7 +340,7 @@ export default function GameScreen() {
         />
       )}
       {sheet === 'penalty' && (
-        <PenaltySheet game={game} onDone={review} onClose={() => setSheet(null)} />
+        <PenaltySheet game={game} table={table} onDone={review} onClose={() => setSheet(null)} />
       )}
       {sheet === 'adjust' && (
         <AdjustSheet game={game} table={table} onDone={review} onClose={() => setSheet(null)} />

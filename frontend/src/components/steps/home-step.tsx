@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { ModeList } from '@/components/mode-list';
 import { Notice } from '@/components/notice';
 import { LangButton } from '@/components/screen';
+import { PhotoGuide } from '@/components/photo-guide';
 import { Sheet } from '@/components/sheet';
 import { SlowHint } from '@/components/slow-hint';
 import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
@@ -82,6 +83,7 @@ export const HomeStep = ({
         <View style={styles.pair}>
           <Button
             label={t.uploadFromGallery}
+            icon="photo"
             variant="quiet"
             disabled={loading}
             onPress={() => onStart('photo')}
@@ -89,6 +91,7 @@ export const HomeStep = ({
           />
           <Button
             label={t.enterManually}
+            icon="tiles"
             variant="quiet"
             disabled={loading}
             onPress={() => onStart('manual')}
@@ -98,6 +101,7 @@ export const HomeStep = ({
         <View style={styles.pair}>
           <Button
             label={t.fullGame}
+            icon="game"
             variant="outline"
             disabled={loading}
             onPress={onOpenGame}
@@ -105,6 +109,7 @@ export const HomeStep = ({
           />
           <Button
             label={t.guide.title}
+            icon="rules"
             variant="outline"
             disabled={loading}
             onPress={onOpenRules}
@@ -114,7 +119,7 @@ export const HomeStep = ({
         {loading ? (
           <SlowHint message={t.slowServer} color={Colors.onFeltMuted} />
         ) : (
-          <Text style={styles.hint}>{t.layoutHint}</Text>
+          <PhotoGuide t={t} />
         )}
       </View>
 
@@ -164,12 +169,4 @@ const styles = StyleSheet.create({
   actions: { gap: 12 },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },
-  hint: {
-    fontFamily: Fonts.body,
-    fontSize: 14,
-    lineHeight: 20,
-    color: Colors.onFeltMuted,
-    textAlign: 'center',
-    marginTop: 4,
-  },
 });
