@@ -1,0 +1,81 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+
+import { Colors, Fonts } from '@/constants/theme';
+import { Icon } from './icon';
+
+const SettingRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <View style={styles.row}>
+    <Text style={styles.label}>{label}</Text>
+    {children}
+  </View>
+);
+
+type SwitchRowProps = { label: string; value: boolean; onChange: (value: boolean) => void };
+
+export const SwitchRow = ({ label, value, onChange }: SwitchRowProps) => (
+  <SettingRow label={label}>
+    <Switch
+      accessibilityLabel={label}
+      value={value}
+      onValueChange={onChange}
+      trackColor={{ true: Colors.felt, false: Colors.line }}
+      thumbColor={Colors.card}
+      // react-native-web colours the thumb separately while the switch is on.
+      {...{ activeThumbColor: Colors.card }}
+    />
+  </SettingRow>
+);
+
+type CounterRowProps = { label: string; value: number; onChange: (value: number) => void };
+
+export const CounterRow = ({ label, value, onChange }: CounterRowProps) => (
+  <SettingRow label={label}>
+    <View style={styles.counter}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${label} -`}
+        disabled={value === 0}
+        onPress={() => onChange(value - 1)}
+        style={[styles.counterButton, value === 0 && styles.disabled]}
+      >
+        <Icon name="minus" color={Colors.ink} size={18} />
+      </TouchableOpacity>
+      <Text style={styles.counterValue}>{value}</Text>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${label} +`}
+        onPress={() => onChange(value + 1)}
+        style={styles.counterButton}
+      >
+        <Icon name="plus" color={Colors.ink} size={18} />
+      </TouchableOpacity>
+    </View>
+  </SettingRow>
+);
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: 44,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  label: { flex: 1, fontFamily: Fonts.body, fontSize: 16, color: Colors.ink },
+  counter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.control,
+    borderRadius: 13,
+  },
+  counterButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  counterValue: {
+    minWidth: 24,
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    color: Colors.ink,
+    textAlign: 'center',
+  },
+  disabled: { opacity: 0.3 },
+});

@@ -1,0 +1,208 @@
+export type Locale = 'en' | 'zh';
+
+const en = {
+  title: 'Mahjong Calculator',
+  back: 'Back',
+  cancel: 'Cancel',
+  steps: { edit: 'Your tiles', context: 'How you won', result: 'Score' },
+
+  // Scan
+  scanWithCamera: 'Scan Hand',
+  uploadFromGallery: 'Use a Photo',
+  enterManually: 'Pick Tiles',
+  analyzing: 'Reading your tiles...',
+  layoutHint: 'In photos, keep concealed tiles on top and melds below.',
+  slowServer: 'The server may be waking up. This can take up to a minute.',
+  melds: 'Melds',
+  concealedHand: 'Concealed Hand',
+
+  // Edit
+  tapToRemove: 'Tap to remove',
+  addTile: 'Add',
+  delete: 'Delete',
+  undo: 'Undo',
+  addMeld: 'Add Meld',
+  handComplete: 'Hand complete',
+  tilesMissing: (count: number) => `${count} more ${count === 1 ? 'tile' : 'tiles'} needed`,
+  tilesExtra: (count: number) => `${count} ${count === 1 ? 'tile' : 'tiles'} too many`,
+  confirmButton: 'Continue',
+  hints: {
+    addTiles: 'Tap tiles to add them',
+    replaceTile: 'Tap the right tile to replace it',
+    tapToFix: 'Tap a tile above to change it',
+    newMeld: 'Tap the first tile of the meld',
+    replaceMeld: 'Change the type, or tap its first tile',
+    checkMelds: 'Some tiles were hard to read. Check the highlighted melds.',
+    unreadTiles: 'Some called tiles could not be read. Check that no meld is missing.',
+  },
+  selectRedFiveChi: 'Where is the red five?',
+  suits: { man: 'Characters', pin: 'Circles', sou: 'Bamboo', honors: 'Honors' },
+
+  // Context
+  winningTilePrompt: 'Tap your winning tile',
+  winType: 'Win',
+  tsumoHint: 'You drew it',
+  ronHint: 'Someone discarded it',
+  winds: 'Winds',
+  dora: 'Dora',
+  extras: 'Extras',
+  tsumo: 'Tsumo',
+  ron: 'Ron',
+  honba: 'Repeat Counters (Honba)',
+  riichi: 'Riichi',
+  doubleRiichi: 'Double Riichi',
+  none: 'None',
+  doraIndicators: 'Dora Indicators',
+  uraDoraIndicators: 'Ura Dora Indicators',
+  seatWind: 'Seat Wind',
+  roundWind: 'Round Wind',
+  calculateButton: 'Calculate Score',
+  calculating: 'Calculating...',
+
+  // Result
+  scanAnother: 'Scan Another Hand',
+  points: 'points',
+  payers: {
+    discarder: 'Discarder pays',
+    everyone: 'Everyone pays',
+    dealer: 'Dealer pays',
+    others: 'Others pay',
+  },
+  yaku: 'Yaku',
+  han: 'Han',
+  fu: 'Fu',
+  tiers: {
+    mangan: 'Mangan',
+    haneman: 'Haneman',
+    baiman: 'Baiman',
+    sanbaiman: 'Sanbaiman',
+    yakuman: 'Yakuman',
+    countedYakuman: 'Counted Yakuman',
+  },
+  yakumanMultiples: ['Double', 'Triple', 'Quadruple', 'Quintuple', 'Sextuple'].map(
+    multiple => `${multiple} Yakuman`
+  ),
+
+  windNames: { east: 'East', south: 'South', west: 'West', north: 'North' },
+  meldTypes: { pon: 'Pon', chi: 'Chi', kan: 'Kan', ankan: 'Ankan' },
+
+  errors: {
+    invalidHand: 'Invalid Hand',
+    cameraPermission: 'Camera permission is required to scan a hand.',
+    cameraUnavailable: 'The camera could not be started. Try uploading a photo instead.',
+    scanFailed: 'The scan failed. Check your connection and try again.',
+    calculateFailed: 'The calculation failed. Check your connection and try again.',
+    noTilesFound: 'No tiles were found. Try a clearer photo.',
+    meldsNotRead: 'Your melds could not be read. Please add them by hand.',
+    // Codes returned by the backend.
+    codes: {
+      no_yaku: 'This hand has no yaku.',
+      hand_not_winning: 'These tiles do not form a complete hand.',
+      winning_tile_not_in_hand: 'The winning tile is not in the hand.',
+      too_many_copies: 'The hand has more than four copies of a tile.',
+      invalid_hand: 'This combination of tiles and options is not possible.',
+    } as Record<string, string>,
+  },
+};
+
+export type Translation = typeof en;
+
+const zh: Translation = {
+  title: '日麻计分器',
+  back: '返回',
+  cancel: '取消',
+  steps: { edit: '你的手牌', context: '和牌方式', result: '得分' },
+
+  scanWithCamera: '扫描手牌',
+  uploadFromGallery: '选择照片',
+  enterManually: '手动选牌',
+  analyzing: '正在识别...',
+  layoutHint: '拍照时，门前手牌在上，副露在下。',
+  slowServer: '服务器可能正在启动，最多需要一分钟。',
+  melds: '副露',
+  concealedHand: '门前手牌',
+
+  tapToRemove: '点击即可删除',
+  addTile: '添加',
+  delete: '删除',
+  undo: '撤销',
+  addMeld: '添加副露',
+  handComplete: '手牌完整',
+  tilesMissing: count => `还差 ${count} 张`,
+  tilesExtra: count => `多了 ${count} 张`,
+  confirmButton: '继续',
+  hints: {
+    addTiles: '点击牌进行添加',
+    replaceTile: '点击正确的牌进行替换',
+    tapToFix: '点击上方的牌进行修改',
+    newMeld: '点击副露的第一张牌',
+    replaceMeld: '更改类型，或点击第一张牌',
+    checkMelds: '部分牌难以识别，请检查标出的副露。',
+    unreadTiles: '部分副露牌无法识别，请检查是否有遗漏。',
+  },
+  selectRedFiveChi: '赤五在哪个位置？',
+  suits: { man: '万子', pin: '筒子', sou: '索子', honors: '字牌' },
+
+  winningTilePrompt: '点击你的和牌',
+  winType: '和牌',
+  tsumoHint: '自己摸到',
+  ronHint: '他家打出',
+  winds: '风',
+  dora: '宝牌',
+  extras: '其他',
+  tsumo: '自摸',
+  ron: '荣和',
+  honba: '本场',
+  riichi: '立直',
+  doubleRiichi: '两立直',
+  none: '无',
+  doraIndicators: '宝牌指示牌',
+  uraDoraIndicators: '里宝牌指示牌',
+  seatWind: '自风',
+  roundWind: '场风',
+  calculateButton: '计算得分',
+  calculating: '计算中...',
+
+  scanAnother: '扫描下一手牌',
+  points: '点',
+  payers: {
+    discarder: '放铳者支付',
+    everyone: '每家支付',
+    dealer: '庄家支付',
+    others: '闲家支付',
+  },
+  yaku: '役种',
+  han: '番',
+  fu: '符',
+  tiers: {
+    mangan: '满贯',
+    haneman: '跳满',
+    baiman: '倍满',
+    sanbaiman: '三倍满',
+    yakuman: '役满',
+    countedYakuman: '累计役满',
+  },
+  yakumanMultiples: ['两倍役满', '三倍役满', '四倍役满', '五倍役满', '六倍役满'],
+
+  windNames: { east: '东', south: '南', west: '西', north: '北' },
+  meldTypes: { pon: '碰', chi: '吃', kan: '明杠', ankan: '暗杠' },
+
+  errors: {
+    invalidHand: '无效手牌',
+    cameraPermission: '需要相机权限才能扫描手牌。',
+    cameraUnavailable: '无法启动相机，请改为上传照片。',
+    scanFailed: '扫描失败，请检查网络后重试。',
+    calculateFailed: '计算失败，请检查网络后重试。',
+    noTilesFound: '未识别到牌，请换一张更清晰的照片。',
+    meldsNotRead: '无法识别副露，请手动添加。',
+    codes: {
+      no_yaku: '此手牌无役。',
+      hand_not_winning: '这些牌没有构成和牌。',
+      winning_tile_not_in_hand: '和牌不在手牌中。',
+      too_many_copies: '同一种牌超过四张。',
+      invalid_hand: '牌与选项的组合不成立。',
+    },
+  },
+};
+
+export const TRANSLATIONS: Record<Locale, Translation> = { en, zh };
