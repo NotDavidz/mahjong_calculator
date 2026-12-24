@@ -1,7 +1,7 @@
 import { File, Paths } from 'expo-file-system';
 
 /** Small strings kept on the device. The browser version is in storage.web.ts. */
-export type StorageKey = 'game' | 'locale' | 'mode' | 'facePlayers';
+export type StorageKey = 'game' | 'locale' | 'mode' | 'facePlayers' | 'seats';
 
 const fileFor = (key: StorageKey) => new File(Paths.document, `${key}.txt`);
 

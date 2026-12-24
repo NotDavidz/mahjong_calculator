@@ -10,6 +10,7 @@ import { GameSetup } from '@/components/game/game-setup';
 import { GameTable } from '@/components/game/game-table';
 import { AdjustSheet, MoreSheet, PenaltySheet, UndoSheet } from '@/components/game/more-sheets';
 import { RoundReview } from '@/components/game/round-review';
+import { SeatsSheet } from '@/components/game/seats-sheet';
 import { WinSheet } from '@/components/game/win-sheet';
 import { HandSteps } from '@/components/hand-steps';
 import { MODES } from '@/components/mode-list';
@@ -33,11 +34,13 @@ import {
 } from '@/lib/game';
 import { decodeGame, encodeGame } from '@/lib/game-code';
 import { countYakuman } from '@/lib/scoring';
+import { decodeSeats, encodeSeats } from '@/lib/seats';
 import { shareLink } from '@/lib/share';
 import { load, save } from '@/lib/storage';
+import { playerCount } from '@/lib/tiles';
 
 type GameView = 'table' | 'setup' | 'log';
-type SheetName = 'draw' | 'more' | 'adjust' | 'penalty' | 'undo';
+type SheetName = 'draw' | 'seats' | 'more' | 'adjust' | 'penalty' | 'undo';
 /** The win being entered. `from` is undefined until it has been chosen. */
 type WinInProgress = { player: number; from: number | null | undefined };
 
@@ -62,6 +65,7 @@ export default function GameScreen() {
   // Undefined until loaded: the web page is pre-rendered, where nothing is saved.
   const [game, setGame] = useState<Game | null | undefined>(undefined);
   const [facePlayers, setFacePlayers] = useState(true);
+  const [seatsCode, setSeatsCode] = useState<string | null>(null);
   const [view, setView] = useState<GameView>('table');
   const [sheet, setSheet] = useState<SheetName | null>(null);
   const [winInProgress, setWinInProgress] = useState<WinInProgress | null>(null);
@@ -73,6 +77,7 @@ export default function GameScreen() {
     wakeServer();
     setGame(loadGame());
     setFacePlayers(load('facePlayers') !== 'no');
+    setSeatsCode(load('seats'));
   }, []);
 
   const update = (next: Game) => {
@@ -143,6 +148,7 @@ export default function GameScreen() {
 
   const state = replay(game);
   const { table, results, isOver } = state;
+  const seats = decodeSeats(seatsCode, playerCount(game.rules.mode));
   const name = (player: number) => playerName(game, player, t);
 
   const share = async () => {
@@ -296,6 +302,7 @@ export default function GameScreen() {
       <GameTable
         game={game}
         table={table}
+        seats={seats}
         facePlayers={facePlayers}
         stopHint={dealerMayStop(state, game.rules) ? t.game.stopHint(name(table.dealer)) : null}
         notice={notice && t.game[notice]}
@@ -315,6 +322,7 @@ export default function GameScreen() {
         onUndo={last ? () => setSheet('undo') : null}
         onMore={() => setSheet('more')}
         onEnd={() => update({ ...game, ended: true })}
+        onSeats={() => setSheet('seats')}
       />
       {winSheet}
       {undoSheet}
@@ -326,6 +334,7 @@ export default function GameScreen() {
             setFacePlayers(value);
             save('facePlayers', value ? 'yes' : 'no');
           }}
+          onSeats={() => setSheet('seats')}
           onAdjust={() => setSheet('adjust')}
           onPenalty={() => setSheet('penalty')}
           onOpenRules={() => {
@@ -335,6 +344,19 @@ export default function GameScreen() {
           onEnd={() => {
             setSheet(null);
             update({ ...game, ended: true });
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'seats' && (
+        <SeatsSheet
+          game={game}
+          table={table}
+          seats={seats}
+          onChange={next => {
+            const code = encodeSeats(next);
+            setSeatsCode(code);
+            save('seats', code);
           }}
           onClose={() => setSheet(null)}
         />

@@ -15,6 +15,7 @@ import { RoundOutcome } from './round-outcome';
 type MoreProps = {
   facePlayers: boolean;
   onChangeFacePlayers: (value: boolean) => void;
+  onSeats: () => void;
   onAdjust: () => void;
   onPenalty: () => void;
   onEnd: () => void;
@@ -25,6 +26,7 @@ type MoreProps = {
 export const MoreSheet = ({
   facePlayers,
   onChangeFacePlayers,
+  onSeats,
   onAdjust,
   onPenalty,
   onEnd,
@@ -40,6 +42,7 @@ export const MoreSheet = ({
         onChange={onChangeFacePlayers}
       />
       <Button label={t.guide.title} icon="rules" variant="secondary" onPress={onOpenRules} />
+      <Button label={t.game.seats} icon="seat" variant="secondary" onPress={onSeats} />
       <Button label={t.game.adjust} icon="edit" variant="secondary" onPress={onAdjust} />
       <Button label={t.game.penalty} icon="warning" variant="secondary" onPress={onPenalty} />
       <Button label={t.game.end} icon="end" variant="secondary" onPress={onEnd} />

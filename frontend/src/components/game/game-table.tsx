@@ -10,14 +10,18 @@ import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
 import { playerName, roundLabel } from '@/lib/describe-game';
 import { RIICHI_STICK, seatWind, type Game, type Table } from '@/lib/game';
+import type { Seats } from '@/lib/seats';
 import { PlayerPanel } from './player-panel';
 
 /** Below this height, the panels turned sideways need smaller text. */
 const SMALL_SCREEN = 740;
+/** Which way the bottom, right, top and left seats face. */
+const ANGLES = [0, -90, 180, 90];
 
 type Props = {
   game: Game;
   table: Table;
+  seats: Seats;
   /** Turn each panel towards its player, for a phone lying on the table. */
   facePlayers: boolean;
   /** Set when the dealer may choose to end the game now. */
@@ -32,12 +36,14 @@ type Props = {
   onUndo: (() => void) | null;
   onMore: () => void;
   onEnd: () => void;
+  onSeats: () => void;
 };
 
-/** The table seen from above. Play runs counterclockwise from the bottom seat. */
+/** The table seen from above. Play runs counterclockwise. */
 export const GameTable = ({
   game,
   table,
+  seats,
   facePlayers,
   stopHint,
   notice,
@@ -50,17 +56,20 @@ export const GameTable = ({
   onUndo,
   onMore,
   onEnd,
+  onSeats,
 }: Props) => {
   const { t, locale, langLabel, onToggleLang } = useLocale();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
 
-  const seat = (player: number, layout: 'wide' | 'tall', angle: number) => {
+  const seat = (side: number) => {
+    const player = seats[side];
+    if (player === null) return <EmptySeat label={t.game.seats} onPress={onSeats} />;
     const hasRiichi = game.riichi.includes(player);
     // The stick is on the table as soon as it is declared.
     const score = table.scores[player] - (hasRiichi ? RIICHI_STICK : 0);
     return (
-      <Turned angle={facePlayers ? angle : 0}>
+      <Turned key={player} angle={facePlayers ? ANGLES[side] : 0}>
         <PlayerPanel
           t={t}
           name={playerName(game, player, t)}
@@ -68,7 +77,7 @@ export const GameTable = ({
           score={score}
           change={score - game.rules.startPoints}
           compact={height < SMALL_SCREEN}
-          layout={facePlayers ? 'wide' : layout}
+          layout={facePlayers || side % 2 === 0 ? 'wide' : 'tall'}
           hasRiichi={hasRiichi}
           canRiichi={hasRiichi || score >= RIICHI_STICK}
           onWin={() => onWin(player)}
@@ -96,9 +105,9 @@ export const GameTable = ({
       </View>
 
       <View style={styles.table}>
-        <View style={styles.end}>{seat(2, 'wide', 180)}</View>
+        <View style={seats[2] === null ? styles.emptyEnd : styles.end}>{seat(2)}</View>
         <View style={styles.middle}>
-          {table.scores.length === 4 && <View style={styles.side}>{seat(3, 'tall', 90)}</View>}
+          <View style={seats[3] === null ? styles.emptySide : styles.side}>{seat(3)}</View>
           <View style={styles.center}>
             <Text style={[styles.round, locale === 'zh' && styles.roundZh]} numberOfLines={1}>{roundLabel(table, t)}</Text>
             <View style={styles.counters}>
@@ -106,9 +115,9 @@ export const GameTable = ({
               <Counter stick="riichi" label={t.riichi} value={table.sticks + game.riichi.length} />
             </View>
           </View>
-          <View style={styles.side}>{seat(1, 'tall', -90)}</View>
+          <View style={seats[1] === null ? styles.emptySide : styles.side}>{seat(1)}</View>
         </View>
-        <View style={styles.end}>{seat(0, 'wide', 0)}</View>
+        <View style={seats[0] === null ? styles.emptyEnd : styles.end}>{seat(0)}</View>
       </View>
 
       {stopHint && (
@@ -128,6 +137,18 @@ export const GameTable = ({
     </View>
   );
 };
+
+/** The side of the table where nobody sits. */
+const EmptySeat = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    style={styles.empty}
+  >
+    <Icon name="seat" color={Colors.onFeltMuted} />
+  </TouchableOpacity>
+);
 
 /** Rotates its content by a multiple of 90 degrees and still fills the space. */
 const Turned = ({ angle, children }: { angle: number; children: ReactNode }) => {
@@ -206,6 +227,18 @@ const styles = StyleSheet.create({
   end: { flex: 1, minHeight: 96, maxHeight: 132 },
   middle: { flex: 2.4, flexDirection: 'row', gap: 10 },
   side: { flex: 1, minWidth: 0 },
+  // Narrow, to leave the room to the players.
+  emptyEnd: { height: 48 },
+  emptySide: { width: 48 },
+  empty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Colors.feltLine,
+  },
   turned: { flex: 1 },
   center: { flex: 1.05, alignItems: 'center', justifyContent: 'center', gap: 14 },
   round: {

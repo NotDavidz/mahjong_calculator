@@ -1,6 +1,7 @@
 import type { SvgProps } from 'react-native-svg';
 
 // Lucide icons, see assets/icons/LICENSE.
+import Armchair from '@/assets/icons/armchair.svg';
 import ArrowRight from '@/assets/icons/arrow-right.svg';
 import BookOpen from '@/assets/icons/book-open.svg';
 import Calculator from '@/assets/icons/calculator.svg';
@@ -17,6 +18,7 @@ import LayoutGrid from '@/assets/icons/layout-grid.svg';
 import Minus from '@/assets/icons/minus.svg';
 import Pencil from '@/assets/icons/pencil.svg';
 import Plus from '@/assets/icons/plus.svg';
+import RotateCcw from '@/assets/icons/rotate-ccw.svg';
 import Share from '@/assets/icons/share-2.svg';
 import TriangleAlert from '@/assets/icons/triangle-alert.svg';
 import Trophy from '@/assets/icons/trophy.svg';
@@ -47,6 +49,8 @@ const ICONS = {
   edit: Pencil,
   end: Flag,
   game: Trophy,
+  seat: Armchair,
+  turn: RotateCcw,
 } satisfies Record<string, React.FC<SvgProps>>;
 
 export type IconName = keyof typeof ICONS;
