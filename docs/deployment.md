@@ -9,17 +9,17 @@ Pull requests are tested but never deployed.
 
 ## One-time setup
 
-You need the Firebase project behind riichi-mahjong-calculator.web.app, on the Blaze (pay as you go) plan, which Cloud Run requires.
+The workflow updates the existing `mahjong-api` service in `northamerica-northeast2`: each deploy adds a revision and the URL stays the same.
 
-1. Find the project ID in the [Firebase console](https://console.firebase.google.com) under Project settings. It can differ from the site name.
+1. Find the ID of the Google Cloud project that holds the service. In the [Firebase console](https://console.firebase.google.com), check under Project settings whether riichi-mahjong-calculator.web.app belongs to the same project.
 2. Open [Cloud Shell](https://shell.cloud.google.com), upload `scripts/setup-deploy.sh`, and run it:
 
    ```bash
    PROJECT_ID=your-project-id bash setup-deploy.sh
    ```
 
-   To use a region other than `us-central1`, also set `REGION`.
-3. Add the four values it prints as repository **variables** on GitHub, under Settings > Secrets and variables > Actions > Variables.
+   If Firebase Hosting is in a different project, also set `FIREBASE_PROJECT_ID`. To use another region, set `REGION`.
+3. Add the five values it prints as repository **variables** on GitHub, under Settings > Secrets and variables > Actions > Variables.
 4. Push to `main`, or start the workflow by hand from the Actions tab.
 
 Until the variables exist, the deploy jobs are skipped and only the tests run.

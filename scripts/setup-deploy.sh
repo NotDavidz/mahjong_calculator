@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # One-time Google Cloud setup for .github/workflows/deploy.yml. Safe to run again.
 #
-#   PROJECT_ID=my-firebase-project bash scripts/setup-deploy.sh
+#   PROJECT_ID=my-project bash scripts/setup-deploy.sh
+#
+# PROJECT_ID is the project that holds the Cloud Run service; its number works
+# too. If Firebase Hosting is in another project, also set FIREBASE_PROJECT_ID.
 #
 # GitHub signs in through Workload Identity Federation, so there is no key to
 # store or leak. Only the main branch of this repository can use it.
 set -euo pipefail
 
-: "${PROJECT_ID:?Set PROJECT_ID to your Firebase project ID}"
-REGION="${REGION:-us-central1}"
+: "${PROJECT_ID:?Set PROJECT_ID to your Google Cloud project ID}"
+PROJECT_ID=$(gcloud projects describe "$PROJECT_ID" --format 'value(projectId)')
+FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-$PROJECT_ID}"
+REGION="${REGION:-northamerica-northeast2}"
 GITHUB_REPO="${GITHUB_REPO:-NotDavidz/mahjong_calculator}"
 
 POOL=github
@@ -37,10 +42,14 @@ for account in "$DEPLOYER" "$RUNTIME"; do
 done
 
 echo "Granting deploy permissions..."
-for role in roles/run.admin roles/firebasehosting.admin roles/serviceusage.serviceUsageConsumer; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-    --member "serviceAccount:$DEPLOYER" --role "$role" --condition None --quiet >/dev/null
-done
+grant() { # project, role
+  gcloud projects add-iam-policy-binding "$1" \
+    --member "serviceAccount:$DEPLOYER" --role "$2" --condition None --quiet >/dev/null
+}
+grant "$PROJECT_ID" roles/run.admin
+grant "$PROJECT_ID" roles/serviceusage.serviceUsageConsumer
+grant "$FIREBASE_PROJECT_ID" roles/firebasehosting.admin
+grant "$FIREBASE_PROJECT_ID" roles/serviceusage.serviceUsageConsumer
 gcloud artifacts repositories add-iam-policy-binding mahjong --location "$REGION" \
   --member "serviceAccount:$DEPLOYER" --role roles/artifactregistry.writer --quiet >/dev/null
 # The API itself runs as an account with no permissions of its own.
@@ -67,6 +76,7 @@ Done. Add these at https://github.com/$GITHUB_REPO/settings/variables/actions
 (repository variables, not secrets):
 
   GCP_PROJECT_ID      $PROJECT_ID
+  FIREBASE_PROJECT_ID $FIREBASE_PROJECT_ID
   GCP_REGION          $REGION
   GCP_WIF_PROVIDER    $pool_path/providers/$PROVIDER
   GCP_DEPLOY_ACCOUNT  $DEPLOYER

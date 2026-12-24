@@ -81,6 +81,7 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --region "${{ vars.GCP_REGION }}" \
             --image "$IMAGE" \
+            --command "" --args "" \
             --service-account "mahjong-api@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com" \
             --allow-unauthenticated \
             --cpu 1 --memory 1Gi --cpu-boost \
@@ -119,4 +120,4 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_ACCOUNT }}
       - name: Deploy to Firebase Hosting
-        run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project "${{ vars.GCP_PROJECT_ID }}" --non-interactive
+        run: npx --yes firebase-tools@16.0.1 deploy --only hosting --project "${{ vars.FIREBASE_PROJECT_ID }}" --non-interactive
