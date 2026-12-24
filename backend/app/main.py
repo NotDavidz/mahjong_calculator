@@ -10,10 +10,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import cv2
 import numpy as np
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.detector import detect_tiles, split_rows
+from app.kita import separate_kita
 from app.meld_repair import repair_melds
 from app.melds import parse_melds
 from app.schemas import HandRequest
@@ -53,7 +54,7 @@ def calculate(req: HandRequest):
 
 # A plain function, so FastAPI runs the slow inference off the event loop.
 @app.post("/analyze-image")
-def analyze_image(file: UploadFile = File(...)):
+def analyze_image(file: UploadFile = File(...), sanma: bool = Query(False)):
     contents = file.file.read()
     img = cv2.imdecode(np.frombuffer(contents, np.uint8), cv2.IMREAD_COLOR) if contents else None
     if img is None:
@@ -62,6 +63,9 @@ def analyze_image(file: UploadFile = File(...)):
     try:
         detections = detect_tiles(img)
         top_row, bottom_row, split_y = split_rows(detections)
+        kita = 0
+        if sanma:
+            top_row, bottom_row, kita = separate_kita(top_row, bottom_row)
         closed_hand = [d.name for d in top_row]
         called_tiles = [d.name for d in bottom_row]
         meld_options = parse_melds(called_tiles)
@@ -86,6 +90,7 @@ def analyze_image(file: UploadFile = File(...)):
         "meld_options": meld_options,
         # Called tiles that fit no meld. Guessed melds are marked "needs_review".
         "unread_tiles": unread_tiles,
+        "kita": kita,
         "requires_user_disambiguation": len(meld_options) > 1,
         "debug_y_axis_split": split_y,
         "debug_raw_detections": [

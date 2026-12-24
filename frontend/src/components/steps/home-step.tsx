@@ -1,13 +1,19 @@
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import logo from '@/assets/images/logo.png';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { ModeList } from '@/components/mode-list';
 import { Notice } from '@/components/notice';
 import { LangButton } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
 import { SlowHint } from '@/components/slow-hint';
 import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
+import type { HandSource } from '@/hooks/use-hand-flow';
 import type { Translation } from '@/i18n/translations';
+import type { GameMode } from '@/types';
 
 type Props = {
   t: Translation;
@@ -15,9 +21,11 @@ type Props = {
   notice: string | null;
   langLabel: string;
   onToggleLang: () => void;
-  onOpenCamera: () => void;
-  onPickPhoto: () => void;
-  onEnterManually: () => void;
+  mode: GameMode;
+  onChangeMode: (mode: GameMode) => void;
+  onStart: (source: HandSource) => void;
+  onOpenGame: () => void;
+  onOpenRules: () => void;
 };
 
 export const HomeStep = ({
@@ -26,11 +34,14 @@ export const HomeStep = ({
   notice,
   langLabel,
   onToggleLang,
-  onOpenCamera,
-  onPickPhoto,
-  onEnterManually,
+  mode,
+  onChangeMode,
+  onStart,
+  onOpenGame,
+  onOpenRules,
 }: Props) => {
   const insets = useSafeAreaInsets();
+  const [choosingMode, setChoosingMode] = useState(false);
 
   return (
     <ScrollView
@@ -41,6 +52,17 @@ export const HomeStep = ({
       ]}
     >
       <View style={styles.header}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityHint={t.changeMode}
+          disabled={loading}
+          onPress={() => setChoosingMode(true)}
+          style={styles.mode}
+        >
+          <Icon name="players" color={Colors.onFelt} size={18} />
+          <Text style={styles.modeText}>{t.modes[mode].name}</Text>
+          <Icon name="expand" color={Colors.onFeltMuted} size={16} />
+        </TouchableOpacity>
         <LangButton label={langLabel} onPress={onToggleLang} />
       </View>
 
@@ -55,21 +77,37 @@ export const HomeStep = ({
           label={loading ? t.analyzing : t.scanWithCamera}
           icon="camera"
           loading={loading}
-          onPress={onOpenCamera}
+          onPress={() => onStart('camera')}
         />
         <View style={styles.pair}>
           <Button
             label={t.uploadFromGallery}
             variant="quiet"
             disabled={loading}
-            onPress={onPickPhoto}
+            onPress={() => onStart('photo')}
             style={styles.half}
           />
           <Button
             label={t.enterManually}
             variant="quiet"
             disabled={loading}
-            onPress={onEnterManually}
+            onPress={() => onStart('manual')}
+            style={styles.half}
+          />
+        </View>
+        <View style={styles.pair}>
+          <Button
+            label={t.fullGame}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenGame}
+            style={styles.half}
+          />
+          <Button
+            label={t.guide.title}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenRules}
             style={styles.half}
           />
         </View>
@@ -79,6 +117,19 @@ export const HomeStep = ({
           <Text style={styles.hint}>{t.layoutHint}</Text>
         )}
       </View>
+
+      {choosingMode && (
+        <Sheet title={t.changeMode} onClose={() => setChoosingMode(false)}>
+          <ModeList
+            t={t}
+            value={mode}
+            onChange={next => {
+              onChangeMode(next);
+              setChoosingMode(false);
+            }}
+          />
+        </Sheet>
+      )}
     </ScrollView>
   );
 };
@@ -92,7 +143,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 24,
   },
-  header: { alignItems: 'flex-end' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  mode: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, flexShrink: 1 },
+  modeText: { fontFamily: Fonts.strong, fontSize: 15, color: Colors.onFelt, flexShrink: 1 },
   brand: {
     flexGrow: 1,
     alignItems: 'center',

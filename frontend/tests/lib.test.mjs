@@ -5,6 +5,7 @@ import { TRANSLATIONS } from '../src/i18n/translations.ts';
 import { YAKU_NAMES } from '../src/i18n/yaku.ts';
 import {
   buildScoreRequest,
+  countYakuman,
   DEFAULT_CONTEXT,
   getPayments,
   getScoreTier,
@@ -52,27 +53,29 @@ test('options hidden by an open meld are not sent', () => {
     riichi: 'riichi', isIppatsu: true, isFirstTurnWin: true, isTsumo: true, uraDoraIndicators: ['1m'],
   };
   const { meld } = meldFromTile('pon', 'chun');
-  const open = buildScoreRequest(['1m'], '1m', [meld], context);
+  const open = buildScoreRequest({ hand: ['1m'], melds: [meld], kita: 0 }, '1m', context);
   assert.deepEqual(
     [open.is_riichi, open.is_ippatsu, open.is_first_turn_win, open.ura_dora_indicators],
     [false, false, false, []]
   );
   assert.equal(open.closed_honors, '777');
 
-  const closed = buildScoreRequest(['1m'], '1m', [], context);
+  const closed = buildScoreRequest({ hand: ['1m'], melds: [], kita: 0 }, '1m', context);
   assert.deepEqual([closed.is_riichi, closed.is_ippatsu, closed.is_first_turn_win], [true, true, true]);
 });
 
 test('score tiers', () => {
-  const tier = (han, fu, yaku = []) => getScoreTier({ han, fu, yaku });
+  const tier = (han, fu, yakuman = 0) => getScoreTier({ han, fu, yakuman });
   assert.deepEqual(
     [tier(3, 60), tier(3, 70), tier(4, 30), tier(4, 40), tier(6, 30), tier(8, 30), tier(11, 30), tier(13, 30)],
     [null, 'mangan', null, 'mangan', 'haneman', 'baiman', 'sanbaiman', 'countedYakuman']
   );
-  assert.equal(tier(26, 30, [yakuman]), 'yakuman');
+  assert.equal(tier(26, 30, 2), 'yakuman');
   // One yaku that is worth two yakuman.
-  assert.equal(getTierLabel('yakuman', 26, t), 'Double Yakuman');
-  assert.equal(getTierLabel('yakuman', 13, t), 'Yakuman');
+  assert.equal(countYakuman({ han: 26, yaku: [yakuman] }), 2);
+  assert.equal(countYakuman({ han: 13, yaku: [] }), 0);
+  assert.equal(getTierLabel('yakuman', { yakuman: 2 }, t), 'Double Yakuman');
+  assert.equal(getTierLabel('yakuman', { yakuman: 1 }, t), 'Yakuman');
 });
 
 test('payments and total', () => {
@@ -80,6 +83,7 @@ test('payments and total', () => {
     getPayments({ points, additional_points }, { ...DEFAULT_CONTEXT, ...context });
   assert.deepEqual(pay(3900, 0, {}), { total: 3900, payments: [{ payer: 'discarder', points: 3900 }] });
   assert.equal(pay(4000, 4000, { isTsumo: true }).total, 12000);
+  assert.equal(pay(4000, 4000, { isTsumo: true, mode: 'sanma' }).total, 8000);
   assert.deepEqual(pay(1500, 900, { isTsumo: true, seatWind: 'south' }), {
     total: 3300,
     payments: [{ payer: 'dealer', points: 1500 }, { payer: 'others', points: 900 }],

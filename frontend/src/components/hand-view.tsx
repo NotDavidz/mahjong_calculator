@@ -52,11 +52,21 @@ type MeldsProps = {
   melds: Meld[];
   selectedIndex?: number | null;
   onPressMeld?: (index: number) => void;
+  /** Norths set aside, shown after the melds. */
+  kita?: number;
+  onPressKita?: () => void;
   /** Placed after the last meld. */
   children?: ReactNode;
 };
 
-export const MeldsView = ({ melds, selectedIndex, onPressMeld, children }: MeldsProps) => (
+export const MeldsView = ({
+  melds,
+  selectedIndex,
+  onPressMeld,
+  kita = 0,
+  onPressKita,
+  children,
+}: MeldsProps) => (
   <View style={styles.melds}>
     {melds.map((meld, index) => {
       const tiles = meldDisplayTiles(meld);
@@ -80,6 +90,13 @@ export const MeldsView = ({ melds, selectedIndex, onPressMeld, children }: Melds
         </TouchableOpacity>
       );
     })}
+    {kita > 0 && (
+      <View style={styles.meld}>
+        {Array.from({ length: kita }, (_, index) => (
+          <Tile key={index} name="pei" width={32} onPress={onPressKita} />
+        ))}
+      </View>
+    )}
     {children}
   </View>
 );

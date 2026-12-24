@@ -1,8 +1,10 @@
 import type { Translation } from '../i18n/translations';
-import type { GameContext, Meld, ScoreResult } from '../types';
-import { groupBySuit, meldTiles, parseTile, toDoraIndicator } from './tiles.ts';
+import type { GameContext, HandTiles, ScoreResult } from '../types';
+import type { HandValue } from './game.ts';
+import { groupBySuit, meldTiles, parseTile, playerCount, toDoraIndicator } from './tiles.ts';
 
 export const DEFAULT_CONTEXT: GameContext = {
+  mode: 'four',
   isTsumo: false,
   riichi: 'none',
   isIppatsu: false,
@@ -20,23 +22,23 @@ export const DEFAULT_CONTEXT: GameContext = {
  * Which options are possible right now. Used both to show the controls and to
  * build the request, so a choice that has since been hidden is never sent.
  */
-export const availableOptions = (context: GameContext, melds: Meld[]) => {
+export const availableOptions = (context: GameContext, { melds, kita }: HandTiles) => {
   const canRiichi = !melds.some(meld => meld.is_open);
   return {
     canRiichi,
     hasRiichi: canRiichi && context.riichi !== 'none',
-    // Any call, even a closed kan, ends the first turn. A dealer cannot win by renhou.
-    canFirstTurnWin: melds.length === 0 && (context.isTsumo || context.seatWind !== 'east'),
+    // Any call, even a closed kan or a kita, ends the first turn. A dealer cannot win by renhou.
+    canFirstTurnWin: melds.length === 0 && kita === 0 && (context.isTsumo || context.seatWind !== 'east'),
   };
 };
 
 export const buildScoreRequest = (
-  hand: string[],
+  tiles: HandTiles,
   winningTile: string,
-  melds: Meld[],
   context: GameContext
 ) => {
-  const { hasRiichi, canFirstTurnWin } = availableOptions(context, melds);
+  const { hasRiichi, canFirstTurnWin } = availableOptions(context, tiles);
+  const { hand, melds, kita } = tiles;
   const suits = groupBySuit([...hand, ...melds.flatMap(meldTiles)]);
   const win = parseTile(winningTile);
 
@@ -60,13 +62,22 @@ export const buildScoreRequest = (
     dora_indicators: context.doraIndicators.map(toDoraIndicator),
     ura_dora_indicators: hasRiichi ? context.uraDoraIndicators.map(toDoraIndicator) : [],
     melds: melds.map(({ meld_type, suit, tiles, is_open }) => ({ meld_type, suit, tiles, is_open })),
+    players: playerCount(context.mode),
+    full_tile_set: context.mode !== 'sanma',
+    kita: context.mode === 'sanma' ? kita : 0,
   };
 };
 
+export const formatPoints = (points: number) => points.toLocaleString('en-US');
+
+/** How many yakuman a hand is worth. The backend counts each as 13 han. */
+export const countYakuman = ({ han, yaku }: Pick<ScoreResult, 'han' | 'yaku'>): number =>
+  yaku.some(y => y.han === 'Yakuman') ? Math.min(Math.floor(han / 13), 6) : 0;
+
 export type ScoreTier = keyof Translation['tiers'];
 
-export const getScoreTier = ({ han, fu, yaku }: ScoreResult): ScoreTier | null => {
-  if (yaku.some(y => y.han === 'Yakuman')) return 'yakuman';
+export const getScoreTier = ({ han, fu, yakuman }: HandValue): ScoreTier | null => {
+  if (yakuman > 0) return 'yakuman';
   if (han >= 13) return 'countedYakuman';
   if (han >= 11) return 'sanbaiman';
   if (han >= 8) return 'baiman';
@@ -75,23 +86,23 @@ export const getScoreTier = ({ han, fu, yaku }: ScoreResult): ScoreTier | null =
   return null;
 };
 
-export const getTierLabel = (tier: ScoreTier, han: number, t: Translation): string => {
-  // Each yakuman is worth 13 han, and some yaku are double yakuman on their own.
-  const multiple = tier === 'yakuman' ? Math.min(Math.floor(han / 13), 6) : 1;
-  return multiple > 1 ? t.yakumanMultiples[multiple - 2] : t.tiers[tier];
-};
+export const getTierLabel = (tier: ScoreTier, { yakuman }: HandValue, t: Translation): string =>
+  yakuman > 1 ? t.yakumanMultiples[yakuman - 2] : t.tiers[tier];
 
 export type Payment = { payer: keyof Translation['payers']; points: number };
 
 /** Who pays what, and what the winner receives in total. */
 export const getPayments = (
   { points, additional_points: additional }: ScoreResult,
-  { isTsumo, seatWind }: GameContext
+  { mode, isTsumo, seatWind }: GameContext
 ): { total: number; payments: Payment[] } => {
+  const players = playerCount(mode);
   if (!isTsumo) return { total: points, payments: [{ payer: 'discarder', points }] };
-  if (seatWind === 'east') return { total: points * 3, payments: [{ payer: 'everyone', points }] };
+  if (seatWind === 'east') {
+    return { total: points * (players - 1), payments: [{ payer: 'everyone', points }] };
+  }
   return {
-    total: points + additional * 2,
+    total: points + additional * (players - 2),
     payments: [
       { payer: 'dealer', points },
       { payer: 'others', points: additional },

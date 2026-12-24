@@ -17,8 +17,9 @@ export const wakeServer = () => {
   fetch(`${API_URL}/health`).catch(() => {});
 };
 
-export const scanImage = async (uri: string): Promise<ScanResult> => {
-  const { status, body } = await uploadImage(`${API_URL}/analyze-image`, uri);
+export const scanImage = async (uri: string, isSanma: boolean): Promise<ScanResult> => {
+  const url = `${API_URL}/analyze-image${isSanma ? '?sanma=true' : ''}`;
+  const { status, body } = await uploadImage(url, uri);
   if (status === 400 && body.includes('No tiles detected')) throw new NoTilesError();
   if (status !== 200) throw new Error(`Scan failed with status ${status}: ${body}`);
   return JSON.parse(body);
