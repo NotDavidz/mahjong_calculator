@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ModeList } from '@/components/mode-list';
@@ -11,7 +11,7 @@ import { useLocale } from '@/i18n/locale';
 import { defaultRules, UMA, windAt, type Game, type Rules } from '@/lib/game';
 import { playerCount } from '@/lib/tiles';
 import type { GameMode } from '@/types';
-import { WindBadge } from './wind-badge';
+import { WindBadge } from '@/components/wind-badge';
 
 const MAX_NAME_LENGTH = 12;
 const DAY = 24 * 60 * 60 * 1000;
@@ -32,6 +32,8 @@ export const GameSetup = ({ initial, defaultMode, onBack, onStart }: Props) => {
   const [names, setNames] = useState(() =>
     Array.from({ length: 4 }, (_, i) => initial?.names[i] ?? '')
   );
+
+  const [showRules, setShowRules] = useState(false);
 
   const players = playerCount(rules.mode);
   const change = (changes: Partial<Rules>) => setRules({ ...rules, ...changes });
@@ -63,12 +65,11 @@ export const GameSetup = ({ initial, defaultMode, onBack, onStart }: Props) => {
       onBack={onBack}
       footer={<Button label={t.game.start} onPress={start} />}
     >
-      <Section title={t.game.mode}>
+      <Section>
         <ModeList t={t} value={rules.mode} onChange={changeMode} />
       </Section>
 
-      <Section title={t.game.names}>
-        <Text style={styles.hint}>{t.game.namesHint}</Text>
+      <Section>
         {names.slice(0, players).map((name, player) => (
           <View key={player} style={styles.nameRow}>
             <WindBadge wind={windAt(player)} size={36} />
@@ -87,7 +88,7 @@ export const GameSetup = ({ initial, defaultMode, onBack, onStart }: Props) => {
         ))}
       </Section>
 
-      <Section title={t.game.length}>
+      <Section>
         <SegmentedControl
           label={t.game.length}
           options={[
@@ -99,40 +100,49 @@ export const GameSetup = ({ initial, defaultMode, onBack, onStart }: Props) => {
         />
       </Section>
 
-      <Section title={t.game.rules}>
-        <CounterRow
-          label={t.game.startPoints}
-          value={rules.startPoints}
-          min={1000}
-          step={1000}
-          onChange={startPoints =>
-            change({ startPoints, targetPoints: Math.max(startPoints, rules.targetPoints) })
-          }
+      {showRules ? (
+        <Section title={t.game.rules}>
+          <CounterRow
+            label={t.game.startPoints}
+            value={rules.startPoints}
+            min={1000}
+            step={1000}
+            onChange={startPoints =>
+              change({ startPoints, targetPoints: Math.max(startPoints, rules.targetPoints) })
+            }
+          />
+          <CounterRow
+            label={t.game.targetPoints}
+            value={rules.targetPoints}
+            min={rules.startPoints}
+            step={1000}
+            onChange={targetPoints => change({ targetPoints })}
+          />
+          <SegmentedControl
+            label={t.game.uma}
+            showLabel
+            options={UMA[players].map((bonuses, index) => ({
+              value: String(index),
+              label: index === 0 ? t.none : umaLabel(bonuses),
+            }))}
+            value={String(rules.uma)}
+            onChange={value => change({ uma: Number(value) })}
+          />
+          <SwitchRow label={t.game.bust} value={rules.bust} onChange={bust => change({ bust })} />
+          <SwitchRow
+            label={t.game.extraWind}
+            value={rules.extraWind}
+            onChange={extraWind => change({ extraWind })}
+          />
+        </Section>
+      ) : (
+        <Button
+          label={t.game.rules}
+          iconAfter="expand"
+          variant="secondary"
+          onPress={() => setShowRules(true)}
         />
-        <CounterRow
-          label={t.game.targetPoints}
-          value={rules.targetPoints}
-          min={rules.startPoints}
-          step={1000}
-          onChange={targetPoints => change({ targetPoints })}
-        />
-        <SegmentedControl
-          label={t.game.uma}
-          showLabel
-          options={UMA[players].map((bonuses, index) => ({
-            value: String(index),
-            label: index === 0 ? t.none : umaLabel(bonuses),
-          }))}
-          value={String(rules.uma)}
-          onChange={value => change({ uma: Number(value) })}
-        />
-        <SwitchRow label={t.game.bust} value={rules.bust} onChange={bust => change({ bust })} />
-        <SwitchRow
-          label={t.game.extraWind}
-          value={rules.extraWind}
-          onChange={extraWind => change({ extraWind })}
-        />
-      </Section>
+      )}
     </Screen>
   );
 };
@@ -142,7 +152,6 @@ const umaLabel = (bonuses: number[]) =>
   bonuses.length === 4 ? `${bonuses[1]}-${bonuses[0]}` : String(bonuses[0]);
 
 const styles = StyleSheet.create({
-  hint: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 18, color: Colors.inkMuted },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   input: {
     flex: 1,

@@ -1,11 +1,24 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 
-type Props<T> = {
+type Option<T> = {
+  value: T;
   label: string;
+  /** A picture before the label. */
+  accessory?: ReactNode;
+  locked?: boolean;
+};
+
+type Props<T> = {
+  /** Names the group for screen readers. Shown above it unless `hideLabel` is set. */
+  label: string;
+  hideLabel?: boolean;
   hint?: string;
-  options: { value: T; label: string; locked?: boolean }[];
+  /** Two to a row, rather than as many as fit. */
+  inPairs?: boolean;
+  options: Option<T>[];
   isSelected: (value: T) => boolean;
   onPress: (value: T) => void;
 };
@@ -13,16 +26,16 @@ type Props<T> = {
 /** Large options that wrap onto several lines, for one or many choices. */
 export const ChoiceChips = <T extends string | number | null>({
   label,
+  hideLabel,
   hint,
+  inPairs,
   options,
   isSelected,
   onPress,
 }: Props<T>) => (
   <View style={styles.group}>
-    <View>
-      <Text style={styles.label}>{label}</Text>
-      {hint && <Text style={styles.hint}>{hint}</Text>}
-    </View>
+    {!hideLabel && <Text style={styles.label}>{label}</Text>}
+    {hint && <Text style={styles.hint}>{hint}</Text>}
     <View style={styles.chips}>
       {options.map(option => {
         const selected = isSelected(option.value);
@@ -30,12 +43,19 @@ export const ChoiceChips = <T extends string | number | null>({
           <TouchableOpacity
             key={String(option.value)}
             accessibilityRole="button"
-            accessibilityLabel={`${label} ${option.label}`}
-            accessibilityState={{ selected, disabled: option.locked }}
+            accessibilityLabel={hideLabel ? option.label : `${label} ${option.label}`}
+            aria-selected={selected}
+            aria-disabled={option.locked}
             disabled={option.locked}
             onPress={() => onPress(option.value)}
-            style={[styles.chip, selected && styles.selected]}
+            style={[
+              styles.chip,
+              inPairs && styles.half,
+              selected && styles.selected,
+              option.locked && !selected && styles.locked,
+            ]}
           >
+            {option.accessory}
             <Text style={[styles.text, selected && styles.selectedText]} numberOfLines={1}>
               {option.label}
             </Text>
@@ -52,17 +72,21 @@ const styles = StyleSheet.create({
   hint: { fontFamily: Fonts.body, fontSize: 14, lineHeight: 18, color: Colors.inkMuted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
+    flexDirection: 'row',
     minHeight: 48,
     minWidth: 52,
     maxWidth: '100%',
     flexGrow: 1,
-    paddingHorizontal: 14,
+    gap: 8,
+    paddingHorizontal: 12,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.control,
   },
+  half: { flexBasis: '40%' },
   selected: { backgroundColor: Colors.felt },
-  text: { fontFamily: Fonts.strong, fontSize: 16, color: Colors.ink },
+  locked: { opacity: 0.4 },
+  text: { flexShrink: 1, fontFamily: Fonts.strong, fontSize: 16, color: Colors.ink },
   selectedText: { color: Colors.onFelt },
 });

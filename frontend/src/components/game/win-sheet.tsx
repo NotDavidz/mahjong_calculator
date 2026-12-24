@@ -2,15 +2,18 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ChoiceChips } from '@/components/choice-chips';
+import { IconButton } from '@/components/icon-button';
 import { Notice } from '@/components/notice';
 import { Sheet } from '@/components/sheet';
 import { SlowHint } from '@/components/slow-hint';
+import { WindBadge } from '@/components/wind-badge';
 import type { HandSource } from '@/hooks/use-hand-flow';
 import { useLocale } from '@/i18n/locale';
 import { playerName } from '@/lib/describe-game';
-import { possibleFu, winDeltas, type Game, type HandValue, type Table } from '@/lib/game';
+import { possibleFu, seatWind, winDeltas, type Game, type HandValue, type Table } from '@/lib/game';
 import { formatPoints } from '@/lib/scoring';
-import { ChoiceChips } from './choice-chips';
+import { WinFlow } from './round-outcome';
 
 /** Undefined until chosen; null is a tsumo. */
 type Source = number | null | undefined;
@@ -54,25 +57,34 @@ export const WinSheet = ({
 }: Props) => {
   const { t } = useLocale();
   const [byValue, setByValue] = useState(false);
-  const name = (index: number) => playerName(game, index, t);
   const others = [...table.scores.keys()].filter(other => other !== player);
 
   return (
-    <Sheet title={t.game.wins(name(player))} onClose={onClose}>
+    <Sheet
+      title={<WinFlow game={game} table={table} winners={[player]} from={from} />}
+      onClose={onClose}
+    >
       {!isSecondWinner && (
-        <ChoiceChips<number | null>
-          label={t.game.howWon}
-          options={[
-            { value: null, label: t.game.selfDrawn, locked: loading },
-            ...others.map(other => ({
+        <>
+          <ChoiceChips<null>
+            label={t.tsumo}
+            hideLabel
+            options={[{ value: null, label: t.tsumo, locked: loading }]}
+            isSelected={() => from === null}
+            onPress={onChooseFrom}
+          />
+          <ChoiceChips<number>
+            label={t.ron}
+            options={others.map(other => ({
               value: other,
-              label: t.game.from(name(other)),
+              label: playerName(game, other, t),
+              accessory: <WindBadge wind={seatWind(other, table)} size={26} />,
               locked: loading,
-            })),
-          ]}
-          isSelected={value => value === from}
-          onPress={onChooseFrom}
-        />
+            }))}
+            isSelected={value => value === from}
+            onPress={onChooseFrom}
+          />
+        </>
       )}
       {notice && <Notice message={notice} />}
 
@@ -92,28 +104,26 @@ export const WinSheet = ({
             disabled={from === undefined}
             onPress={() => onEnterTiles('camera')}
           />
-          <View style={styles.pair}>
-            <Button
+          <View style={styles.ways}>
+            <IconButton
+              icon="photo"
               label={t.uploadFromGallery}
-              variant="secondary"
               disabled={loading || from === undefined}
               onPress={() => onEnterTiles('photo')}
-              style={styles.half}
             />
-            <Button
+            <IconButton
+              icon="tiles"
               label={t.enterManually}
-              variant="secondary"
               disabled={loading || from === undefined}
               onPress={() => onEnterTiles('manual')}
-              style={styles.half}
+            />
+            <IconButton
+              icon="value"
+              label={t.game.enterValue}
+              disabled={loading || from === undefined}
+              onPress={() => setByValue(true)}
             />
           </View>
-          <Button
-            label={t.game.enterValue}
-            variant="secondary"
-            disabled={loading || from === undefined}
-            onPress={() => setByValue(true)}
-          />
           {loading && <SlowHint message={t.slowServer} />}
         </>
       )}
@@ -161,7 +171,8 @@ const ValuePicker = ({ isTsumo, total, onDone }: ValuePickerProps) => {
         />
       )}
       <Button
-        label={t.game.useValue(formatPoints(total(value)))}
+        label={`${formatPoints(total(value))} ${t.points}`}
+        iconAfter="next"
         onPress={() => onDone(value)}
       />
     </>
@@ -169,6 +180,5 @@ const ValuePicker = ({ isTsumo, total, onDone }: ValuePickerProps) => {
 };
 
 const styles = StyleSheet.create({
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
+  ways: { flexDirection: 'row', gap: 10 },
 });

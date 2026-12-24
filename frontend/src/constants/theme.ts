@@ -20,6 +20,7 @@ export const Colors = {
   redDark: '#93200F',
   selected: '#F7C948',
   tileEdge: '#D9D3C4',
+  stick: '#FBFAF5',
   tileBack: '#D98A1F',
   black: '#000000',
   overlay: 'rgba(8, 28, 22, 0.72)',

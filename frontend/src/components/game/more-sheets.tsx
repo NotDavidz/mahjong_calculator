@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { ChoiceChips } from '@/components/choice-chips';
 import { SwitchRow } from '@/components/setting-row';
 import { Sheet } from '@/components/sheet';
+import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
-import { describeRound, formatDelta, playerName, roundLabelWithHonba } from '@/lib/describe-game';
-import type { Game, Round, RoundResult, Table } from '@/lib/game';
-import { ChoiceChips } from './choice-chips';
+import { formatDelta, playerName, roundLabelWithHonba } from '@/lib/describe-game';
+import { seatWind, type Game, type Round, type RoundResult, type Table } from '@/lib/game';
+import { RoundOutcome } from './round-outcome';
 
 type MoreProps = {
   facePlayers: boolean;
@@ -37,26 +39,34 @@ export const MoreSheet = ({
         value={facePlayers}
         onChange={onChangeFacePlayers}
       />
-      <Button label={t.guide.title} variant="secondary" onPress={onOpenRules} />
-      <Button label={t.game.adjust} variant="secondary" onPress={onAdjust} />
-      <Button label={t.game.penalty} variant="secondary" onPress={onPenalty} />
-      <Button label={t.game.end} variant="secondary" onPress={onEnd} />
+      <Button label={t.guide.title} icon="rules" variant="secondary" onPress={onOpenRules} />
+      <Button label={t.game.adjust} icon="edit" variant="secondary" onPress={onAdjust} />
+      <Button label={t.game.penalty} icon="warning" variant="secondary" onPress={onPenalty} />
+      <Button label={t.game.end} icon="end" variant="secondary" onPress={onEnd} />
     </Sheet>
   );
 };
 
-type PenaltyProps = { game: Game; onDone: (round: Round) => void; onClose: () => void };
+type PenaltyProps = {
+  game: Game;
+  table: Table;
+  onDone: (round: Round) => void;
+  onClose: () => void;
+};
 
-export const PenaltySheet = ({ game, onDone, onClose }: PenaltyProps) => {
+export const PenaltySheet = ({ game, table, onDone, onClose }: PenaltyProps) => {
   const { t } = useLocale();
   return (
     <Sheet title={t.game.penalty} onClose={onClose}>
       <ChoiceChips
-        label={t.game.names}
+        label={t.game.penalty}
+        hideLabel
+        inPairs
         hint={t.game.penaltyHint}
         options={game.names.map((_, player) => ({
           value: player,
           label: playerName(game, player, t),
+          accessory: <WindBadge wind={seatWind(player, table)} size={26} />,
         }))}
         isSelected={() => false}
         onPress={player => onDone({ type: 'penalty', player })}
@@ -84,9 +94,9 @@ export const AdjustSheet = ({ game, table, onDone, onClose }: AdjustProps) => {
 
   return (
     <Sheet title={t.game.adjust} onClose={onClose}>
-      <Text style={styles.hint}>{t.game.adjustHint}</Text>
       {texts.map((text, player) => (
         <View key={player} style={styles.row}>
+          <WindBadge wind={seatWind(player, table)} />
           <Text style={styles.name} numberOfLines={1}>
             {playerName(game, player, t)}
           </Text>
@@ -118,10 +128,8 @@ export const UndoSheet = ({ game, last, onUndo, onClose }: UndoProps) => {
   const { t } = useLocale();
   return (
     <Sheet title={t.game.undoTitle(roundLabelWithHonba(last.before, t))} onClose={onClose}>
-      <Text style={styles.hint}>
-        {describeRound(last.round, game, t)}. {t.game.undoHint}
-      </Text>
-      <Button label={t.game.undoRound} onPress={onUndo} />
+      <RoundOutcome game={game} round={last.round} table={last.before} />
+      <Button label={t.game.undoRound} icon="undo" onPress={onUndo} />
       <Button label={t.cancel} variant="secondary" onPress={onClose} />
     </Sheet>
   );

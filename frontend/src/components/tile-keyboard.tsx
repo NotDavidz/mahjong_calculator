@@ -24,7 +24,7 @@ export const TileKeyboard = ({ t, suit, onChangeSuit, isDisabled, onPress }: Pro
         <TouchableOpacity
           key={value}
           accessibilityRole="tab"
-          accessibilityState={{ selected: value === suit }}
+          aria-selected={value === suit}
           onPress={() => onChangeSuit(value)}
           style={[styles.tab, value === suit && styles.activeTab]}
         >
@@ -42,7 +42,7 @@ export const TileKeyboard = ({ t, suit, onChangeSuit, isDisabled, onPress }: Pro
             key={tile}
             accessibilityRole="button"
             accessibilityLabel={`${t.addTile} ${tile}`}
-            accessibilityState={{ disabled }}
+            aria-disabled={disabled}
             activeOpacity={0.5}
             disabled={disabled}
             onPress={() => onPress(tile)}

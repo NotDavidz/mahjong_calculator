@@ -14,6 +14,8 @@ type Props = {
   label: string;
   onPress: () => void;
   icon?: IconName;
+  /** Follows the label, e.g. to show where the button leads. */
+  iconAfter?: IconName;
   /** "quiet" and "outline" are for the felt background. */
   variant?: 'primary' | 'secondary' | 'quiet' | 'outline';
   disabled?: boolean;
@@ -25,6 +27,7 @@ export const Button = ({
   label,
   onPress,
   icon,
+  iconAfter,
   variant = 'primary',
   disabled,
   loading,
@@ -36,7 +39,8 @@ export const Button = ({
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      aria-disabled={disabled || loading}
+      aria-busy={loading}
       activeOpacity={0.85}
       disabled={disabled || loading}
       onPress={onPress}
@@ -50,9 +54,10 @@ export const Button = ({
       {loading ? (
         <ActivityIndicator size="small" color={color} />
       ) : (
-        icon && <Icon name={icon} color={color} />
+        icon && <Icon name={icon} color={color} size={primary ? 22 : 20} />
       )}
       <Text style={[styles.label, primary && styles.primaryLabel, { color }]}>{label}</Text>
+      {iconAfter && <Icon name={iconAfter} color={color} />}
     </TouchableOpacity>
   );
 };
@@ -61,12 +66,12 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 56,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 8,
   },
   // The darker lower edge gives the button the same thickness as the tiles.
   primary: { backgroundColor: Colors.red, borderBottomWidth: 4, borderBottomColor: Colors.redDark },
@@ -74,6 +79,6 @@ const styles = StyleSheet.create({
   quiet: { backgroundColor: Colors.feltDark },
   outline: { borderWidth: 1.5, borderColor: Colors.feltLine },
   disabled: { opacity: 0.4 },
-  label: { fontFamily: Fonts.strong, fontSize: 16, flexShrink: 1, textAlign: 'center' },
+  label: { fontFamily: Fonts.strong, fontSize: 15, flexShrink: 1, textAlign: 'center' },
   primaryLabel: { fontSize: 18 },
 });

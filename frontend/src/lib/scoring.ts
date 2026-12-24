@@ -1,6 +1,6 @@
 import type { Translation } from '../i18n/translations';
-import type { GameContext, HandTiles, ScoreResult } from '../types';
-import type { HandValue } from './game.ts';
+import type { GameContext, HandTiles, ScoreResult, Wind } from '../types';
+import { WINDS, type HandValue } from './game.ts';
 import { groupBySuit, meldTiles, parseTile, playerCount, toDoraIndicator } from './tiles.ts';
 
 export const DEFAULT_CONTEXT: GameContext = {
@@ -89,23 +89,17 @@ export const getScoreTier = ({ han, fu, yakuman }: HandValue): ScoreTier | null 
 export const getTierLabel = (tier: ScoreTier, { yakuman }: HandValue, t: Translation): string =>
   yakuman > 1 ? t.yakumanMultiples[yakuman - 2] : t.tiers[tier];
 
-export type Payment = { payer: keyof Translation['payers']; points: number };
+export type Payment = { wind: Wind; points: number };
 
-/** Who pays what, and what the winner receives in total. */
+/** What the winner receives, and for a tsumo what each of the others pays. */
 export const getPayments = (
   { points, additional_points: additional }: ScoreResult,
   { mode, isTsumo, seatWind }: GameContext
 ): { total: number; payments: Payment[] } => {
-  const players = playerCount(mode);
-  if (!isTsumo) return { total: points, payments: [{ payer: 'discarder', points }] };
-  if (seatWind === 'east') {
-    return { total: points * (players - 1), payments: [{ payer: 'everyone', points }] };
-  }
-  return {
-    total: points + additional * (players - 2),
-    payments: [
-      { payer: 'dealer', points },
-      { payer: 'others', points: additional },
-    ],
-  };
+  if (!isTsumo) return { total: points, payments: [] };
+  const payments = WINDS.slice(0, playerCount(mode))
+    .filter(wind => wind !== seatWind)
+    // The dealer pays the larger share, or everyone does if the dealer won.
+    .map(wind => ({ wind, points: seatWind === 'east' || wind === 'east' ? points : additional }));
+  return { total: payments.reduce((sum, payment) => sum + payment.points, 0), payments };
 };

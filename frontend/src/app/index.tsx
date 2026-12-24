@@ -39,7 +39,7 @@ export default function IndexScreen() {
         {...lang}
         scored={scored}
         onBack={backToContext}
-        onScanAnother={() => setScored(null)}
+        onNewHand={() => setScored(null)}
       />
     );
   }

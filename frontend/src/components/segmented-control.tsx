@@ -5,10 +5,8 @@ import { Colors, Fonts } from '@/constants/theme';
 type Option<T extends string> = {
   value: T;
   label: string;
-  /** A large character above the label. */
+  /** A large character shown in place of the label. */
   glyph?: string;
-  /** A short explanation below the label. */
-  hint?: string;
 };
 
 type Props<T extends string> = {
@@ -37,15 +35,15 @@ export const SegmentedControl = <T extends string>({
           <TouchableOpacity
             key={option.value}
             accessibilityRole="button"
-            accessibilityLabel={showLabel ? `${label}: ${option.label}` : option.label}
-            accessibilityState={{ selected }}
+            accessibilityLabel={showLabel || option.glyph ? `${label}: ${option.label}` : option.label}
+            aria-selected={selected}
             activeOpacity={0.9}
             onPress={() => onChange(option.value)}
             style={[styles.segment, selected && styles.selected]}
           >
-            {option.glyph && <Text style={[styles.glyph, color]}>{option.glyph}</Text>}
-            <Text style={[styles.label, color]}>{option.label}</Text>
-            {option.hint && <Text style={[styles.hint, color]}>{option.hint}</Text>}
+            <Text style={[option.glyph ? styles.glyph : styles.label, color]}>
+              {option.glyph ?? option.label}
+            </Text>
           </TouchableOpacity>
         );
       })}
@@ -69,6 +67,5 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: Colors.felt },
   glyph: { fontFamily: Fonts.strong, fontSize: 22, lineHeight: 28, color: Colors.ink },
   label: { fontFamily: Fonts.strong, fontSize: 15, color: Colors.ink, textAlign: 'center' },
-  hint: { fontFamily: Fonts.body, fontSize: 13, color: Colors.inkMuted, textAlign: 'center' },
   selectedText: { color: Colors.onFelt },
 });

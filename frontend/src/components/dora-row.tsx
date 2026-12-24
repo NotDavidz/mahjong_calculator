@@ -1,11 +1,12 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { Icon } from './icon';
+import { SettingRow } from './setting-row';
 import { Tile } from './tile';
 
 const MAX_INDICATORS = 5;
-const TILE_WIDTH = 38;
+const TILE_WIDTH = 32;
 
 type Props = {
   label: string;
@@ -17,9 +18,8 @@ type Props = {
 
 /** Dora indicators. Tapping one removes it. */
 export const DoraRow = ({ label, tiles, removeHint, onAdd, onChange }: Props) => (
-  <View style={styles.container}>
-    <Text style={styles.label}>{label}</Text>
-    <View style={styles.row}>
+  <SettingRow label={label}>
+    <View style={styles.tiles}>
       {tiles.map((tile, index) => (
         <Tile
           key={index}
@@ -40,16 +40,14 @@ export const DoraRow = ({ label, tiles, removeHint, onAdd, onChange }: Props) =>
         </TouchableOpacity>
       )}
     </View>
-  </View>
+  </SettingRow>
 );
 
 const styles = StyleSheet.create({
-  container: { gap: 8 },
-  label: { fontFamily: Fonts.body, fontSize: 15, color: Colors.inkMuted },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  tiles: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   add: {
     width: 44,
-    height: 57,
+    height: 48,
     borderRadius: 8,
     borderWidth: 2,
     borderStyle: 'dashed',

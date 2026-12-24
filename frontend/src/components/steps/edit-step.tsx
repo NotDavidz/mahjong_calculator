@@ -27,6 +27,8 @@ const MAX_MELDS = 4;
 const MELD_CHOICES: MeldChoice[] = ['pon', 'chi', 'kan', 'ankan'];
 
 const MAX_KITA = 4;
+/** Four sets and a pair, with a kan counted as three. */
+const HAND_SIZE = 14;
 
 /** What the keyboard acts on. A null index adds; otherwise that item is replaced. */
 type Target = { area: 'hand' | 'melds'; index: number | null };
@@ -149,20 +151,8 @@ export const EditStep = ({
     return options.every(meld => !fits(meld, used));
   };
 
-  const status =
-    missing === 0 ? t.handComplete : missing > 0 ? t.tilesMissing(missing) : t.tilesExtra(-missing);
-  const hint =
-    area === 'melds'
-      ? redFiveOptions
-        ? t.selectRedFiveChi
-        : index === null
-          ? t.hints.newMeld
-          : t.hints.replaceMeld
-      : index !== null
-        ? t.hints.replaceTile
-        : missing > 0
-          ? t.hints.addTiles
-          : t.hints.tapToFix;
+  // With every tile in place there is nothing to type until one is picked to change.
+  const showKeyboard = area === 'melds' || index !== null || missing > 0;
 
   return (
     <Screen
@@ -175,17 +165,12 @@ export const EditStep = ({
       hero={
         <View style={styles.hero}>
           {notice && <Notice message={notice} />}
-          <View style={styles.heroHeader}>
-            <Text style={styles.heroTitle}>{t.concealedHand}</Text>
-            <Text style={[styles.status, missing < 0 && styles.statusWarning]}>{status}</Text>
-          </View>
           <HandView
             hand={hand}
             selectedIndex={area === 'hand' ? index : null}
             emptySlots={missing}
             onPressTile={selectTile}
           />
-          <Text style={styles.heroTitle}>{t.melds}</Text>
           <MeldsView
             melds={melds}
             selectedIndex={area === 'melds' ? index : null}
@@ -196,7 +181,7 @@ export const EditStep = ({
             {melds.length < MAX_MELDS && (
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityState={{ selected: area === 'melds' && index === null }}
+                aria-selected={area === 'melds' && index === null}
                 onPress={() =>
                   select(
                     area === 'melds' && index === null
@@ -213,12 +198,13 @@ export const EditStep = ({
             {isSanma && kita < MAX_KITA && (
               <TouchableOpacity
                 accessibilityRole="button"
+                accessibilityLabel={t.kita}
                 disabled={isUsedUp('pei', used)}
                 onPress={() => change({ kita: kita + 1 })}
                 style={[styles.addMeld, isUsedUp('pei', used) && styles.disabled]}
               >
                 <Icon name="plus" color={Colors.onFelt} size={18} />
-                <Text style={styles.addMeldText}>{t.kita}</Text>
+                <Tile name="pei" width={26} />
               </TouchableOpacity>
             )}
           </MeldsView>
@@ -227,19 +213,49 @@ export const EditStep = ({
       footer={
         <>
           <View style={styles.toolbar}>
-            <Text style={styles.hint}>{hint}</Text>
-            <ToolButton
-              label={t.undo}
-              icon="undo"
-              disabled={history.length === 0}
-              onPress={undo}
-            />
-            <ToolButton
-              label={t.delete}
-              icon="delete"
-              disabled={index === null}
-              onPress={deleteSelected}
-            />
+            {area === 'hand' && index !== null ? (
+              <View style={styles.swap}>
+                <Tile name={hand[index]} width={28} />
+                <Icon name="next" color={Colors.red} size={20} />
+                <View style={styles.swapSlot} />
+              </View>
+            ) : area === 'hand' && missing > 0 ? (
+              <Text
+                accessibilityLabel={t.tilesMissing(missing)}
+                style={styles.count}
+              >
+                {HAND_SIZE - missing}
+                <Text style={styles.countTotal}> / {HAND_SIZE}</Text>
+              </Text>
+            ) : (
+              <Text style={styles.hint}>
+                {area === 'hand'
+                  ? missing < 0
+                    ? t.tilesExtra(-missing)
+                    : t.hints.tapToFix
+                  : redFiveOptions
+                    ? t.selectRedFiveChi
+                    : index === null
+                      ? t.hints.newMeld
+                      : t.hints.replaceMeld}
+              </Text>
+            )}
+            {(showKeyboard || history.length > 0) && (
+              <ToolButton
+                label={t.undo}
+                icon="undo"
+                disabled={history.length === 0}
+                onPress={undo}
+              />
+            )}
+            {showKeyboard && (
+              <ToolButton
+                label={t.delete}
+                icon="delete"
+                disabled={index === null}
+                onPress={deleteSelected}
+              />
+            )}
           </View>
           {area === 'melds' && (
             <SegmentedControl
@@ -266,7 +282,7 @@ export const EditStep = ({
                 </TouchableOpacity>
               ))}
             </View>
-          ) : (
+          ) : showKeyboard ? (
             <TileKeyboard
               t={t}
               suit={suit}
@@ -274,7 +290,7 @@ export const EditStep = ({
               isDisabled={isKeyDisabled}
               onPress={pressKey}
             />
-          )}
+          ) : null}
           <Button label={t.confirmButton} disabled={missing !== 0} onPress={onNext} />
         </>
       }
@@ -298,7 +314,7 @@ const ToolButton = ({ label, icon, disabled, onPress }: ToolButtonProps) => (
   <TouchableOpacity
     accessibilityRole="button"
     accessibilityLabel={label}
-    accessibilityState={{ disabled }}
+    aria-disabled={disabled}
     disabled={disabled}
     onPress={onPress}
     style={[styles.tool, disabled && styles.disabled]}
@@ -308,11 +324,7 @@ const ToolButton = ({ label, icon, disabled, onPress }: ToolButtonProps) => (
 );
 
 const styles = StyleSheet.create({
-  hero: { gap: 14 },
-  heroHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroTitle: { fontFamily: Fonts.strong, fontSize: 17, color: Colors.onFelt },
-  status: { fontFamily: Fonts.body, fontSize: 15, color: Colors.onFeltMuted },
-  statusWarning: { color: Colors.selected },
+  hero: { gap: 18, paddingTop: 6 },
   addMeld: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,6 +339,17 @@ const styles = StyleSheet.create({
   addMeldText: { fontFamily: Fonts.strong, fontSize: 15, color: Colors.onFelt },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   hint: { flex: 1, fontFamily: Fonts.body, fontSize: 15, lineHeight: 19, color: Colors.inkMuted },
+  count: { flex: 1, fontFamily: Fonts.display, fontSize: 26, color: Colors.ink },
+  countTotal: { color: Colors.inkMuted },
+  swap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  swapSlot: {
+    width: 28,
+    height: 40,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: Colors.inkMuted,
+  },
   tool: {
     width: 48,
     height: 44,

@@ -1,14 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { HandView, MeldsView } from '@/components/hand-view';
 import { Screen, Section } from '@/components/screen';
 import { Sunburst } from '@/components/sunburst';
-import { YakuList } from '@/components/yaku-list';
+import { WinDetails } from '@/components/win-details';
+import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts, TierColors } from '@/constants/theme';
 import type { ScoredHand } from '@/hooks/use-hand-flow';
-import type { Locale, Translation } from '@/i18n/translations';
+import type { Translation } from '@/i18n/translations';
 import {
+  availableOptions,
   countYakuman,
   formatPoints,
   getPayments,
@@ -18,26 +19,30 @@ import {
 
 type Props = {
   t: Translation;
-  locale: Locale;
   scored: ScoredHand;
   langLabel: string;
   onToggleLang: () => void;
   onBack: () => void;
-  onScanAnother: () => void;
+  onNewHand: () => void;
 };
 
 export const ResultStep = ({
   t,
-  locale,
   scored: { tiles, winIndex, context, result },
   langLabel,
   onToggleLang,
   onBack,
-  onScanAnother,
+  onNewHand,
 }: Props) => {
   const value = { ...result, yakuman: countYakuman(result) };
   const tier = getScoreTier(value);
   const { total, payments } = getPayments(result, context);
+
+  const facts = [
+    context.isTsumo ? t.tsumo : t.ron,
+    // Han and fu play no part in a yakuman's value.
+    ...(tier === 'yakuman' ? [] : [`${result.han} ${t.han}`, `${result.fu} ${t.fu}`]),
+  ];
 
   return (
     <Screen
@@ -52,35 +57,41 @@ export const ResultStep = ({
         <View style={styles.hero}>
           {tier && <Sunburst />}
           {tier && <Text style={styles.tier}>{getTierLabel(tier, value, t)}</Text>}
-          <View style={styles.total}>
-            <Text style={styles.points}>{formatPoints(total)}</Text>
-            <Text style={styles.unit}>{t.points}</Text>
-          </View>
-          {/* Han and fu play no part in a yakuman's value. */}
-          {tier !== 'yakuman' && (
-            <Text style={styles.hanFu}>
-              {result.han} {t.han}, {result.fu} {t.fu}
-            </Text>
+          <Text accessibilityLabel={`${formatPoints(total)} ${t.points}`} style={styles.points}>
+            {formatPoints(total)}
+          </Text>
+          <Text style={styles.facts}>{facts.join(', ')}</Text>
+          {payments.length > 0 && (
+            <View style={styles.payments}>
+              {payments.map(({ wind, points }) => (
+                <View
+                  key={wind}
+                  accessible
+                  accessibilityLabel={`${t.windNames[wind]} -${formatPoints(points)}`}
+                  style={styles.payment}
+                >
+                  <WindBadge wind={wind} size={28} />
+                  <Text style={styles.paymentPoints}>-{formatPoints(points)}</Text>
+                </View>
+              ))}
+            </View>
           )}
-          <View style={styles.hand}>
-            <HandView hand={tiles.hand} selectedIndex={winIndex} />
-            <MeldsView melds={tiles.melds} kita={tiles.kita} />
-          </View>
         </View>
       }
-      footer={<Button label={t.scanAnother} onPress={onScanAnother} />}
+      footer={<Button label={t.newHand} onPress={onNewHand} />}
     >
-      <View style={styles.payments}>
-        {payments.map(({ payer, points }) => (
-          <View key={payer} style={styles.payment}>
-            <Text style={styles.payer}>{t.payers[payer]}</Text>
-            <Text style={styles.paymentPoints}>{formatPoints(points)}</Text>
-          </View>
-        ))}
-      </View>
-
-      <Section title={t.yaku}>
-        <YakuList yaku={result.yaku} t={t} locale={locale} />
+      <Section>
+        <WinDetails
+          hand={{
+            ...tiles,
+            winIndex,
+            yaku: result.yaku,
+            doraIndicators: context.doraIndicators,
+            uraDoraIndicators: availableOptions(context, tiles).hasRiichi
+              ? context.uraDoraIndicators
+              : [],
+          }}
+        />
       </Section>
     </Screen>
   );
@@ -88,14 +99,25 @@ export const ResultStep = ({
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center' },
-  tier: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, color: Colors.onFelt, textAlign: 'center' },
-  total: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  points: { fontFamily: Fonts.display, fontSize: 84, lineHeight: 90, color: Colors.onFelt },
-  unit: { fontFamily: Fonts.strong, fontSize: 18, color: Colors.onFelt },
-  hanFu: { fontFamily: Fonts.strong, fontSize: 18, color: Colors.onFelt },
-  hand: { gap: 14, marginTop: 26, alignSelf: 'stretch' },
-  payments: { flexDirection: 'row', gap: 12 },
-  payment: { flex: 1, backgroundColor: Colors.card, borderRadius: 18, padding: 16, gap: 2 },
-  payer: { fontFamily: Fonts.body, fontSize: 15, color: Colors.inkMuted },
-  paymentPoints: { fontFamily: Fonts.display, fontSize: 34, lineHeight: 38, color: Colors.ink },
+  tier: {
+    fontFamily: Fonts.display,
+    fontSize: 34,
+    lineHeight: 38,
+    color: Colors.onFelt,
+    textAlign: 'center',
+  },
+  points: { fontFamily: Fonts.display, fontSize: 92, lineHeight: 98, color: Colors.onFelt },
+  facts: { fontFamily: Fonts.strong, fontSize: 19, color: Colors.onFelt },
+  payments: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 20 },
+  payment: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 7,
+    paddingLeft: 7,
+    paddingRight: 12,
+    borderRadius: 13,
+    backgroundColor: 'rgba(0, 0, 0, 0.2)',
+  },
+  paymentPoints: { fontFamily: Fonts.display, fontSize: 23, lineHeight: 28, color: Colors.onFelt },
 });

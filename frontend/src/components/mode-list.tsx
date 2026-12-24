@@ -19,7 +19,7 @@ export const ModeList = ({ t, value, onChange }: Props) => (
           key={mode}
           accessibilityRole="radio"
           accessibilityLabel={t.modes[mode].name}
-          accessibilityState={{ checked: selected }}
+          aria-checked={selected}
           onPress={() => onChange(mode)}
           style={[styles.row, index > 0 && styles.divider]}
         >

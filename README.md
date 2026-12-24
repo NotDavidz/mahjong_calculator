@@ -41,7 +41,7 @@ In addition to the ONNX model in the repo, here is the training set and model av
 * **Data Collection Pipeline:** Features an isolated, permissions-safe pipeline that automatically saves valid scans to the local device gallery to continuously build training datasets for model refinement.
 * **Full Game Beta:** Tracks a whole game for four players, sanma (with kita) or three players with every tile. Handles riichi sticks, honba, dealer changes, draws, double ron and final placement, and scans the winner's hand to work out the point transfer.
 * **Share Links:** A finished or ongoing game fits in a link that shows every round. The game is stored in the link itself, so there is no account or database.
-* **Yaku and Rules Reference:** Every yaku with its han and an example hand, a score table, fu counting and the rules, including three-player play.
+* **Yaku & Rules Reference:** Every yaku with its han and an example hand, a score table, fu counting and the rules, including three-player play.
 * **Bilingual UI:** Full localization support for English and Simplified Chinese (中文).
 
 ---

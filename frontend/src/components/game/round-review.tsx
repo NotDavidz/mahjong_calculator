@@ -1,21 +1,17 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen, Section } from '@/components/screen';
 import { Sunburst } from '@/components/sunburst';
+import { WinDetails } from '@/components/win-details';
+import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts, TierColors } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
-import {
-  describeRound,
-  formatDelta,
-  playerName,
-  roundLabelWithHonba,
-  valueLabel,
-} from '@/lib/describe-game';
+import { formatDelta, playerName, roundLabelWithHonba, valueLabel } from '@/lib/describe-game';
 import { basePoints, seatWind, winDeltas, type Game, type RoundResult } from '@/lib/game';
 import { formatPoints, getScoreTier } from '@/lib/scoring';
-import { WinDetails } from './win-details';
-import { WindBadge } from './wind-badge';
+import { PlayerTag, RoundOutcome } from './round-outcome';
 
 type Props = {
   game: Game;
@@ -32,6 +28,7 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
   const lang = useLocale();
   const { t } = lang;
   const { round, before, after, deltas } = result;
+  const [choosingWinner, setChoosingWinner] = useState(false);
 
   const wins = round.type === 'win' ? round.wins : [];
   const from = round.type === 'win' ? round.from : null;
@@ -44,53 +41,67 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
       ? []
       : [...before.scores.keys()].filter(p => p !== from && !wins.some(win => win.player === p));
 
+  const thisRound = roundLabelWithHonba(before, t);
+  const nextRound = roundLabelWithHonba(after, t);
+
   return (
     <Screen
       {...lang}
-      title={roundLabelWithHonba(before, t)}
+      title={thisRound}
       backLabel={t.back}
       onBack={onBack}
       heroColor={TierColors[tier ?? 'normal']}
       hero={
         <View style={styles.hero}>
           {tier && <Sunburst />}
-          <Text style={styles.outcome}>{describeRound(round, game, t)}</Text>
+          <RoundOutcome game={game} round={round} table={before} onFelt />
           {wins.map(win => (
             <View key={win.player} style={styles.win}>
-              <Text style={styles.points}>
-                {formatPoints(winDeltas(win, win.player, from, before, 0)[win.player])}
-              </Text>
-              <Text style={styles.value}>
-                {wins.length > 1 && `${playerName(game, win.player, t)}: `}
-                {valueLabel(win, t)}
-              </Text>
+              {wins.length > 1 && <WindBadge wind={seatWind(win.player, before)} size={36} />}
+              <View style={styles.value}>
+                <Text style={styles.points}>
+                  {formatPoints(winDeltas(win, win.player, from, before, 0)[win.player])}
+                </Text>
+                <Text style={styles.valueLabel}>{valueLabel(win, t)}</Text>
+              </View>
             </View>
           ))}
         </View>
       }
       footer={
         <>
-          <Button label={t.game.confirm} onPress={onConfirm} />
-          {candidates.length > 0 && (
-            <View style={styles.candidates}>
-              {candidates.map(player => (
-                <Button
-                  key={player}
-                  label={t.game.alsoWon(playerName(game, player, t))}
-                  variant="secondary"
-                  onPress={() => onAddWinner(player)}
-                  style={styles.candidate}
-                />
-              ))}
-            </View>
-          )}
+          {/* The button says where the game goes from here. */}
+          <Button
+            label={endsGame ? t.game.final : nextRound === thisRound ? t.game.confirm : nextRound}
+            iconAfter={endsGame ? 'end' : nextRound === thisRound ? 'check' : 'next'}
+            onPress={onConfirm}
+          />
+          {candidates.length > 0 &&
+            (choosingWinner ? (
+              <View style={styles.candidates}>
+                {candidates.map(player => (
+                  <Button
+                    key={player}
+                    label={playerName(game, player, t)}
+                    icon="plus"
+                    variant="secondary"
+                    onPress={() => onAddWinner(player)}
+                    style={styles.candidate}
+                  />
+                ))}
+              </View>
+            ) : (
+              <Button
+                label={wins.length > 1 ? t.game.tripleRon : t.game.doubleRon}
+                icon="plus"
+                variant="secondary"
+                onPress={() => setChoosingWinner(true)}
+              />
+            ))}
         </>
       }
     >
-      <Section
-        title={t.game.points}
-        aside={endsGame ? t.game.lastRound : t.game.next(roundLabelWithHonba(after, t))}
-      >
+      <Section>
         <View>
           {deltas.map((delta, player) => (
             <View key={player} style={[styles.row, player > 0 && styles.divider]}>
@@ -98,9 +109,11 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
               <Text style={styles.name} numberOfLines={1}>
                 {playerName(game, player, t)}
               </Text>
-              <Text style={[styles.delta, delta > 0 && styles.gain, delta < 0 && styles.loss]}>
-                {formatDelta(delta)}
-              </Text>
+              {delta !== 0 && (
+                <Text style={[styles.delta, delta > 0 ? styles.gain : styles.loss]}>
+                  {formatDelta(delta)}
+                </Text>
+              )}
               <Text style={styles.score}>{formatPoints(after.scores[player])}</Text>
             </View>
           ))}
@@ -110,7 +123,8 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
       {wins.map(
         win =>
           win.hand && (
-            <Section key={win.player} title={playerName(game, win.player, t)}>
+            <Section key={win.player}>
+              {wins.length > 1 && <PlayerTag game={game} table={before} player={win.player} />}
               <WinDetails hand={win.hand} />
             </Section>
           )
@@ -120,17 +134,17 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
 };
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6 },
-  outcome: { fontFamily: Fonts.strong, fontSize: 19, color: Colors.onFelt, textAlign: 'center' },
-  win: { alignItems: 'center' },
-  points: { fontFamily: Fonts.display, fontSize: 64, lineHeight: 68, color: Colors.onFelt },
-  value: { fontFamily: Fonts.strong, fontSize: 17, color: Colors.onFelt },
+  hero: { alignItems: 'center', gap: 8 },
+  win: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  value: { alignItems: 'center' },
+  points: { fontFamily: Fonts.display, fontSize: 68, lineHeight: 72, color: Colors.onFelt },
+  valueLabel: { fontFamily: Fonts.strong, fontSize: 18, color: Colors.onFelt },
   candidates: { flexDirection: 'row', gap: 10 },
   candidate: { flex: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50 },
   divider: { borderTopWidth: 1, borderTopColor: Colors.line },
   name: { flex: 1, minWidth: 0, fontFamily: Fonts.strong, fontSize: 16, color: Colors.ink },
-  delta: { fontFamily: Fonts.strong, fontSize: 16, color: Colors.inkMuted },
+  delta: { fontFamily: Fonts.strong, fontSize: 17 },
   gain: { color: Colors.felt },
   loss: { color: Colors.red },
   score: {

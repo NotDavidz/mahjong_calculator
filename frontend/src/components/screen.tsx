@@ -90,15 +90,17 @@ export const LangButton = ({ label, onPress }: { label: string; onPress: () => v
   </TouchableOpacity>
 );
 
-type SectionProps = { title: string; aside?: string; children: ReactNode };
+type SectionProps = { title?: string; aside?: string; children: ReactNode };
 
-/** A titled white panel in a screen's body. */
+/** A white panel in a screen's body. */
 export const Section = ({ title, aside, children }: SectionProps) => (
   <View style={styles.section}>
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {aside && <Text style={styles.aside}>{aside}</Text>}
-    </View>
+    {title && (
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {aside && <Text style={styles.aside}>{aside}</Text>}
+      </View>
+    )}
     {children}
   </View>
 );

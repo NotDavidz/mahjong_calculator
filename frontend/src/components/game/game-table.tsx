@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { LangButton } from '@/components/screen';
+import { Stick } from '@/components/stick';
 import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
 import { playerName, roundLabel } from '@/lib/describe-game';
@@ -101,8 +102,8 @@ export const GameTable = ({
           <View style={styles.center}>
             <Text style={[styles.round, locale === 'zh' && styles.roundZh]} numberOfLines={1}>{roundLabel(table, t)}</Text>
             <View style={styles.counters}>
-              <Counter label={t.game.honba} value={table.honba} />
-              <Counter label={t.game.sticks} value={table.sticks + game.riichi.length} />
+              <Counter stick="honba" label={t.honba} value={table.honba} />
+              <Counter stick="riichi" label={t.riichi} value={table.sticks + game.riichi.length} />
             </View>
           </View>
           <View style={styles.side}>{seat(1, 'tall', -90)}</View>
@@ -159,10 +160,12 @@ const Turned = ({ angle, children }: { angle: number; children: ReactNode }) => 
   );
 };
 
-const Counter = ({ label, value }: { label: string; value: number }) => (
+type CounterProps = { stick: 'honba' | 'riichi'; label: string; value: number };
+
+const Counter = ({ stick, label, value }: CounterProps) => (
   <View style={styles.counter} accessible accessibilityLabel={`${label} ${value}`}>
+    <Stick kind={stick} />
     <Text style={[styles.counterValue, value === 0 && styles.zero]}>{value}</Text>
-    <Text style={styles.counterLabel}>{label}</Text>
   </View>
 );
 
@@ -172,15 +175,12 @@ const Tool = ({ icon, label, onPress }: ToolProps) => (
   <TouchableOpacity
     accessibilityRole="button"
     accessibilityLabel={label}
-    accessibilityState={{ disabled: !onPress }}
+    aria-disabled={!onPress}
     disabled={!onPress}
     onPress={onPress ?? undefined}
     style={[styles.tool, !onPress && styles.disabled]}
   >
-    <Icon name={icon} color={Colors.onFelt} />
-    <Text style={styles.toolLabel} numberOfLines={1}>
-      {label}
-    </Text>
+    <Icon name={icon} color={Colors.onFelt} size={24} />
   </TouchableOpacity>
 );
 
@@ -217,11 +217,10 @@ const styles = StyleSheet.create({
   },
   // Chinese characters are much wider than condensed Latin letters.
   roundZh: { fontSize: 31 },
-  counters: { flexDirection: 'row', gap: 18 },
-  counter: { alignItems: 'center' },
+  counters: { gap: 6 },
+  counter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   counterValue: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, color: Colors.selected },
   zero: { color: Colors.onFeltMuted },
-  counterLabel: { fontFamily: Fonts.body, fontSize: 13, color: Colors.onFeltMuted },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stopText: {
     flex: 1,
@@ -232,7 +231,6 @@ const styles = StyleSheet.create({
   },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   draw: { flex: 1, marginRight: 6 },
-  tool: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  toolLabel: { fontFamily: Fonts.body, fontSize: 12, color: Colors.onFeltMuted },
+  tool: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },
 });
