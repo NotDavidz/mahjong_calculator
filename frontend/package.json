@@ -1,19 +1,14 @@
 {
-  "name": "frontend",
+  "name": "riichi-calculator",
   "main": "expo-router/entry",
   "version": "1.0.0",
   "dependencies": {
-    "@expo/ui": "~57.0.11",
-    "axios": "^1.19.0",
     "expo": "~57.0.13",
     "expo-camera": "~57.0.3",
     "expo-constants": "~57.0.11",
     "expo-dev-client": "~57.0.14",
-    "expo-device": "~57.0.1",
     "expo-file-system": "~57.0.4",
     "expo-font": "~57.0.1",
-    "expo-glass-effect": "~57.0.1",
-    "expo-image": "~57.0.3",
     "expo-image-manipulator": "~57.0.10",
     "expo-image-picker": "~57.0.10",
     "expo-linking": "~57.0.6",
@@ -21,10 +16,8 @@
     "expo-router": "~57.0.13",
     "expo-splash-screen": "~57.0.6",
     "expo-status-bar": "~57.0.1",
-    "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.2",
     "expo-updates": "~57.0.14",
-    "expo-web-browser": "~57.0.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.2",
@@ -43,11 +36,13 @@
   },
   "scripts": {
     "start": "expo start",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "build:web": "expo export --platform web",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint",
+    "test": "node --experimental-strip-types --test tests/lib.test.mjs"
   },
   "private": true
 }

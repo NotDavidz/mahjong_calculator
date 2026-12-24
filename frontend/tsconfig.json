@@ -2,6 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // lib/ files import each other with extensions so `npm test` can run them in plain Node.
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": [
         "./src/*"

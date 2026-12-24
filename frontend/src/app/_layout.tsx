@@ -1,15 +1,26 @@
 import { Stack } from 'expo-router';
-import React from 'react';
+import Head from 'expo-router/head';
+import { StatusBar } from 'expo-status-bar';
+
+import { Colors } from '@/constants/theme';
 
 export default function RootLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false, // Hides top header bar
-        contentStyle: { backgroundColor: '#0F172A' }, // Matches dark theme background
-      }}
-    >
-      <Stack.Screen name="index" />
-    </Stack>
+    <>
+      <Head>
+        <title>Riichi Mahjong Calculator</title>
+        <meta
+          name="description"
+          content="Scan a riichi mahjong hand and calculate its han, fu and points."
+        />
+      </Head>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: Colors.background },
+        }}
+      />
+    </>
   );
 }

@@ -1,0 +1,90 @@
+import type { Meld, MeldChoice, Suit } from '../types';
+
+/**
+ * Tiles use the detector's names: "1m"-"9m" (also p and s), "0m" for a red
+ * five, romaji for honors, and "back" for a face-down tile.
+ */
+const HONORS = ['ton', 'nan', 'shaa', 'pei', 'haku', 'hatsu', 'chun'];
+const SUITS: Record<string, Suit> = { m: 'man', p: 'pin', s: 'sou' };
+const SUIT_LETTERS: Record<string, string> = { man: 'm', pin: 'p', sou: 's' };
+
+export const ALL_TILES = [
+  ...['m', 'p', 's'].flatMap(suit => [...'1234506789'].map(digit => digit + suit)),
+  ...HONORS,
+];
+
+const digitValue = (digit: string) => (digit === '0' ? 5 : Number(digit));
+
+/** "0p" -> { suit: 'pin', digit: '0' }, "chun" -> { suit: 'honors', digit: '7' } */
+export const parseTile = (tile: string): { suit: Suit; digit: string } => {
+  const honor = HONORS.indexOf(tile);
+  return honor >= 0
+    ? { suit: 'honors', digit: String(honor + 1) }
+    : { suit: SUITS[tile[1]], digit: tile[0] };
+};
+
+const tileName = (suit: Suit, digit: string) =>
+  suit === 'honors' ? HONORS[Number(digit) - 1] : digit + SUIT_LETTERS[suit];
+
+export const meldTiles = (meld: Meld): string[] =>
+  [...meld.tiles].map(digit => tileName(meld.suit, digit));
+
+/** Tiles as they sit on the table: a closed kan has its outer tiles face down. */
+export const meldDisplayTiles = (meld: Meld): string[] => {
+  const tiles = meldTiles(meld);
+  // The first two digits, so that a red five ("0555") stays visible.
+  return !meld.is_open && tiles.length === 4 ? ['back', tiles[0], tiles[1], 'back'] : tiles;
+};
+
+/** Digit strings per suit, e.g. { man: '123', pin: '', sou: '406', honors: '777' }. */
+export const groupBySuit = (tiles: string[]): Record<Suit, string> => {
+  const groups: Record<Suit, string[]> = { man: [], pin: [], sou: [], honors: [] };
+  for (const tile of tiles) {
+    const { suit, digit } = parseTile(tile);
+    groups[suit].push(digit);
+  }
+  const join = (digits: string[]) =>
+    digits.sort((a, b) => digitValue(a) - digitValue(b)).join('');
+  return {
+    man: join(groups.man),
+    pin: join(groups.pin),
+    sou: join(groups.sou),
+    honors: join(groups.honors),
+  };
+};
+
+/** API format for a dora indicator: "chun" -> "7z". A red five indicates like any five. */
+export const toDoraIndicator = (tile: string): string => {
+  const { suit, digit } = parseTile(tile);
+  return suit === 'honors' ? `${digit}z` : `${digitValue(digit)}${SUIT_LETTERS[suit]}`;
+};
+
+export const createMeld = (type: MeldChoice, suit: Suit, tiles: string): Meld => ({
+  meld_type: type === 'ankan' ? 'kan' : type,
+  suit,
+  tiles,
+  is_open: type !== 'ankan',
+});
+
+export type MeldFromTile =
+  | { meld: Meld }
+  | { error: 'honorChi' | 'chiStart' }
+  /** A red five can sit anywhere in a chi, so the player has to choose. */
+  | { redFiveOptions: Meld[] };
+
+/** Build a meld from its type and first tile. */
+export const meldFromTile = (type: MeldChoice, tile: string): MeldFromTile => {
+  const { suit, digit } = parseTile(tile);
+  const value = digitValue(digit);
+
+  if (type !== 'chi') {
+    const copies = type === 'pon' ? 2 : 3;
+    return { meld: createMeld(type, suit, digit + String(value).repeat(copies)) };
+  }
+  if (suit === 'honors') return { error: 'honorChi' };
+  if (digit === '0') {
+    return { redFiveOptions: ['340', '406', '067'].map(run => createMeld('chi', suit, run)) };
+  }
+  if (value > 7) return { error: 'chiStart' };
+  return { meld: createMeld('chi', suit, `${value}${value + 1}${value + 2}`) };
+};
