@@ -13,6 +13,27 @@ export const ALL_TILES = [
   ...HONORS,
 ];
 
+/** Tiles as laid out on the tile keyboard: 1-5, then 6-9 and the red five. */
+export const TILES_BY_SUIT: Record<Suit, string[]> = {
+  man: [...'1234567890'].map(digit => `${digit}m`),
+  pin: [...'1234567890'].map(digit => `${digit}p`),
+  sou: [...'1234567890'].map(digit => `${digit}s`),
+  honors: HONORS,
+};
+
+export const sortTiles = (tiles: string[]): string[] =>
+  [...tiles].sort((a, b) => ALL_TILES.indexOf(a) - ALL_TILES.indexOf(b));
+
+/** Concealed tiles still needed; negative if there are too many. Any meld stands for three. */
+export const tilesMissing = (hand: string[], melds: Meld[]): number =>
+  14 - 3 * melds.length - hand.length;
+
+/** Whether all four copies of a tile are in use, counting a red five as a five. */
+export const isUsedUp = (tile: string, used: string[]): boolean => {
+  const face = (name: string) => name.replace('0', '5');
+  return used.filter(name => face(name) === face(tile)).length >= 4;
+};
+
 const digitValue = (digit: string) => (digit === '0' ? 5 : Number(digit));
 
 /** "0p" -> { suit: 'pin', digit: '0' }, "chun" -> { suit: 'honors', digit: '7' } */

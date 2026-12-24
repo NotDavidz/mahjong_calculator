@@ -57,6 +57,7 @@ This project is decoupled into a React Native frontend and a FastAPI Python back
    * Applies custom **Non-Maximum Suppression (NMS)** and Intersection-over-Union (IoU) thresholding to filter duplicate overlapping boxes on tightly packed tiles.
 3. **Spatial Sorting & Math:**
    * Custom post-processing clusters bounding box coordinates (X/Y axis math) to visually separate the player's "Closed Hand" from "Open Melds."
+   * If a tile in a meld is misread or missed, a fallback repairs that meld from the tile spacing, the rest of the hand and the model's second guesses, and marks it for the player to check.
    * Sequence validators parse the string payload (handling substitutions for Aka Dora `0` to `5` calculations) and return the game state payload.
 4. **Dynamic UI Render:** 
    * Frontend receives JSON array, visualizes the tiles, and conditionally renders the "Score Tier" (e.g., Mangan, Haneman, Yakuman) dynamically.
@@ -79,3 +80,19 @@ Navigate to the backend directory and install dependencies:
 ```bash
 cd backend
 pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+To run the tests:
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+### 2. Frontend Setup (Expo)
+```bash
+cd frontend
+npm install
+EXPO_PUBLIC_API_URL=http://localhost:8000 npm run web
+```
+Leave out `EXPO_PUBLIC_API_URL` to use the hosted backend. See the [frontend README](frontend/README.md) for more.

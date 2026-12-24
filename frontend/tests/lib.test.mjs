@@ -6,11 +6,19 @@ import { YAKU_NAMES } from '../src/i18n/yaku.ts';
 import {
   buildScoreRequest,
   DEFAULT_CONTEXT,
-  formatPoints,
+  getPayments,
   getScoreTier,
   getTierLabel,
 } from '../src/lib/scoring.ts';
-import { groupBySuit, meldDisplayTiles, meldFromTile, toDoraIndicator } from '../src/lib/tiles.ts';
+import {
+  groupBySuit,
+  isUsedUp,
+  meldDisplayTiles,
+  meldFromTile,
+  sortTiles,
+  tilesMissing,
+  toDoraIndicator,
+} from '../src/lib/tiles.ts';
 
 const t = TRANSLATIONS.en;
 const yakuman = { name: 'Dai Suushii', han: 'Yakuman' };
@@ -67,14 +75,24 @@ test('score tiers', () => {
   assert.equal(getTierLabel('yakuman', 13, t), 'Yakuman');
 });
 
-test('points are shown per payer', () => {
-  const result = { points: 1500, additional_points: 900 };
-  assert.equal(formatPoints(result, DEFAULT_CONTEXT, t), '1500 pts');
-  assert.equal(formatPoints(result, { ...DEFAULT_CONTEXT, isTsumo: true }, t), '1500 pts ALL');
-  assert.equal(
-    formatPoints(result, { ...DEFAULT_CONTEXT, isTsumo: true, seatWind: 'south' }, t),
-    '900 / 1500 pts'
-  );
+test('payments and total', () => {
+  const pay = (points, additional_points, context) =>
+    getPayments({ points, additional_points }, { ...DEFAULT_CONTEXT, ...context });
+  assert.deepEqual(pay(3900, 0, {}), { total: 3900, payments: [{ payer: 'discarder', points: 3900 }] });
+  assert.equal(pay(4000, 4000, { isTsumo: true }).total, 12000);
+  assert.deepEqual(pay(1500, 900, { isTsumo: true, seatWind: 'south' }), {
+    total: 3300,
+    payments: [{ payer: 'dealer', points: 1500 }, { payer: 'others', points: 900 }],
+  });
+});
+
+test('hand helpers', () => {
+  const { meld } = meldFromTile('kan', '1m');
+  assert.equal(tilesMissing(Array(11).fill('2m'), [meld]), 0);
+  assert.equal(tilesMissing([], []), 14);
+  assert.deepEqual(sortTiles(['chun', '6p', '0p', '5p', '1m']), ['1m', '5p', '0p', '6p', 'chun']);
+  assert.equal(isUsedUp('0p', ['5p', '5p', '5p', '0p']), true);
+  assert.equal(isUsedUp('5p', ['5p', '5p', '5s', '0p']), false);
 });
 
 test('English yaku names all read "Meaning (Romaji)"', () => {

@@ -11,6 +11,8 @@ export type Meld = {
   suit: Suit;
   tiles: string;
   is_open: boolean;
+  /** Set when the scanner had to guess at part of this meld. */
+  needs_review?: boolean;
 };
 
 /** Everything about the win other than the tiles themselves. */
@@ -32,6 +34,8 @@ export type ScanResult = {
   closed_hand_raw: string[];
   bottom_row_raw: string[];
   meld_options: Meld[][];
+  /** Called tiles that fit no meld. Missing from older backends. */
+  unread_tiles?: string[];
 };
 
 export type ScoredYaku = { name: string; han: number | 'Yakuman' };

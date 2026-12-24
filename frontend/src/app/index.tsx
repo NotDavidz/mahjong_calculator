@@ -1,21 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import {
-  LayoutAnimation,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { LayoutAnimation } from 'react-native';
 
 import { CameraStep } from '@/components/steps/camera-step';
 import { ContextStep } from '@/components/steps/context-step';
 import { EditStep } from '@/components/steps/edit-step';
+import { HomeStep } from '@/components/steps/home-step';
 import { ResultStep } from '@/components/steps/result-step';
-import { UploadStep } from '@/components/steps/upload-step';
-import { Colors, MAX_CONTENT_WIDTH } from '@/constants/theme';
-import { TRANSLATIONS, type Locale } from '@/i18n/translations';
+import { TRANSLATIONS, type Locale, type Translation } from '@/i18n/translations';
 import {
   calculateScore,
   InvalidHandError,
@@ -26,17 +18,22 @@ import {
 import { prepareImage } from '@/lib/prepare-image';
 import { savePhoto } from '@/lib/save-photo';
 import { buildScoreRequest, DEFAULT_CONTEXT } from '@/lib/scoring';
+import { sortTiles } from '@/lib/tiles';
 import type { GameContext, Meld, ScoreResult } from '@/types';
 
-type Step = 'upload' | 'camera' | 'edit' | 'context' | 'result';
+type Step = 'home' | 'camera' | 'edit' | 'context' | 'result';
 type Photo = { uri: string; width: number };
 
 export default function IndexScreen() {
   const [locale, setLocale] = useState<Locale>('en');
   const t = TRANSLATIONS[locale];
 
-  const [step, setStep] = useState<Step>('upload');
+  const [step, setStep] = useState<Step>('home');
   const [loading, setLoading] = useState(false);
+  // Kept as a lookup so that it follows a change of language.
+  const [getNotice, setGetNotice] = useState<((t: Translation) => string) | null>(null);
+  const notice = getNotice?.(t) ?? null;
+  const showNotice = (get: (t: Translation) => string) => setGetNotice(() => get);
 
   const [hand, setHand] = useState<string[]>([]);
   const [melds, setMelds] = useState<Meld[]>([]);
@@ -49,6 +46,7 @@ export default function IndexScreen() {
   const changeStep = (next: Step) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setStep(next);
+    setGetNotice(null);
   };
 
   const changeHand = (next: string[]) => {
@@ -62,11 +60,12 @@ export default function IndexScreen() {
     setMelds([]);
     setContext(DEFAULT_CONTEXT);
     setResult(null);
-    changeStep('upload');
+    changeStep('home');
   };
 
   const scan = async (getPhoto: () => Promise<Photo | null>, keepCopy: boolean) => {
     setLoading(true);
+    setGetNotice(null);
     try {
       const photo = await getPhoto();
       if (!photo) return;
@@ -75,16 +74,21 @@ export default function IndexScreen() {
       if (keepCopy) await savePhoto(uri);
 
       const scanned = await scanImage(uri);
-      changeHand(scanned.closed_hand_raw);
+      changeHand(sortTiles(scanned.closed_hand_raw));
       setMelds(scanned.meld_options[0] ?? []);
       changeStep('edit');
 
       if (scanned.bottom_row_raw.length > 0 && scanned.meld_options.length === 0) {
-        alert(t.errors.meldsNotRead);
+        showNotice(t => t.errors.meldsNotRead);
+      } else if (scanned.unread_tiles?.length) {
+        showNotice(t => t.hints.unreadTiles);
+      } else if (scanned.meld_options[0]?.some(meld => meld.needs_review)) {
+        showNotice(t => t.hints.checkMelds);
       }
     } catch (error) {
       console.error('Scan failed:', error);
-      alert(error instanceof NoTilesError ? t.errors.noTilesFound : t.errors.scanFailed);
+      const key = error instanceof NoTilesError ? 'noTilesFound' : 'scanFailed';
+      showNotice(t => t.errors[key]);
     } finally {
       setLoading(false);
     }
@@ -96,12 +100,10 @@ export default function IndexScreen() {
   };
 
   const calculate = async () => {
-    if (winTileIndex === null) {
-      alert(t.errors.noWinningTile);
-      return;
-    }
+    if (winTileIndex === null) return;
 
     setLoading(true);
+    setGetNotice(null);
     try {
       setResult(
         await calculateScore(buildScoreRequest(hand, hand[winTileIndex], melds, context))
@@ -109,113 +111,96 @@ export default function IndexScreen() {
       changeStep('result');
     } catch (error) {
       if (error instanceof InvalidHandError) {
-        const reason = t.errors.codes[error.message] ?? t.errors.codes.invalid_hand;
-        alert(`${t.errors.invalidHand}: ${reason}`);
+        const code = error.message in t.errors.codes ? error.message : 'invalid_hand';
+        showNotice(t => `${t.errors.invalidHand}: ${t.errors.codes[code]}`);
       } else {
         console.error('Calculation failed:', error);
-        alert(t.errors.calculateFailed);
+        showNotice(t => t.errors.calculateFailed);
       }
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <View style={styles.content}>
-        <View style={styles.header}>
-          <Text style={styles.title}>{t.title}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.langButton}
-            onPress={() => setLocale(locale === 'en' ? 'zh' : 'en')}
-          >
-            <Text style={styles.langButtonText}>{locale === 'en' ? '中文' : 'EN'}</Text>
-          </TouchableOpacity>
-        </View>
+  const lang = {
+    langLabel: locale === 'en' ? '中文' : 'EN',
+    onToggleLang: () => setLocale(locale === 'en' ? 'zh' : 'en'),
+  };
 
-        {step === 'upload' && (
-          <UploadStep
+  switch (step) {
+    case 'home':
+      return (
+        <HomeStep
+          t={t}
+          {...lang}
+          loading={loading}
+          notice={notice}
+          onOpenCamera={() => changeStep('camera')}
+          onPickPhoto={() => scan(pickPhoto, false)}
+          onEnterManually={() => changeStep('edit')}
+        />
+      );
+    case 'camera':
+      return (
+        <CameraStep
+          t={t}
+          loading={loading}
+          notice={notice}
+          onCapture={takePhoto => scan(takePhoto, true)}
+          onClose={() => changeStep('home')}
+        />
+      );
+    case 'edit':
+      return (
+        <EditStep
+          t={t}
+          {...lang}
+          notice={notice}
+          hand={hand}
+          melds={melds}
+          onChange={next => {
+            changeHand(next.hand);
+            setMelds(next.melds);
+            setGetNotice(null);
+          }}
+          onBack={reset}
+          onNext={() => changeStep('context')}
+        />
+      );
+    case 'context':
+      return (
+        <ContextStep
+          t={t}
+          {...lang}
+          locale={locale}
+          loading={loading}
+          notice={notice}
+          hand={hand}
+          melds={melds}
+          winTileIndex={winTileIndex}
+          context={context}
+          onSelectWinTile={setWinTileIndex}
+          onChangeContext={changes => setContext(prev => ({ ...prev, ...changes }))}
+          onBack={() => changeStep('edit')}
+          onCalculate={calculate}
+        />
+      );
+    case 'result':
+      return (
+        result && (
+          <ResultStep
             t={t}
-            loading={loading}
-            onOpenCamera={() => changeStep('camera')}
-            onPickPhoto={() => scan(pickPhoto, false)}
-            onEnterManually={() => changeStep('edit')}
-          />
-        )}
-        {step === 'camera' && (
-          <CameraStep
-            t={t}
-            loading={loading}
-            onCapture={takePhoto => scan(takePhoto, true)}
-            onClose={() => changeStep('upload')}
-          />
-        )}
-        {step === 'edit' && (
-          <EditStep
-            t={t}
-            hand={hand}
-            melds={melds}
-            onChangeHand={changeHand}
-            onChangeMelds={setMelds}
-            onBack={reset}
-            onNext={() => changeStep('context')}
-          />
-        )}
-        {step === 'context' && (
-          <ContextStep
-            t={t}
+            {...lang}
             locale={locale}
-            loading={loading}
+            result={result}
             hand={hand}
             melds={melds}
             winTileIndex={winTileIndex}
             context={context}
-            onSelectWinTile={setWinTileIndex}
-            onChangeContext={changes => setContext(prev => ({ ...prev, ...changes }))}
-            onBack={() => changeStep('edit')}
-            onCalculate={calculate}
-          />
-        )}
-        {step === 'result' && result && (
-          <ResultStep
-            t={t}
-            locale={locale}
-            result={result}
-            context={context}
             onBack={() => changeStep('context')}
             onScanAnother={reset}
           />
-        )}
-      </View>
-    </ScrollView>
-  );
+        )
+      );
+  }
 }
-
-const styles = StyleSheet.create({
-  screen: { backgroundColor: Colors.background },
-  container: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingTop: 70,
-    paddingHorizontal: 20,
-    paddingBottom: 50,
-  },
-  content: { width: '100%', maxWidth: MAX_CONTENT_WIDTH },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  title: { flexShrink: 1, fontSize: 30, fontWeight: '800', color: Colors.text, letterSpacing: -0.5 },
-  langButton: {
-    backgroundColor: Colors.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  langButtonText: { color: Colors.textSoft, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
-});

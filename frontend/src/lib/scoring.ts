@@ -59,7 +59,7 @@ export const buildScoreRequest = (
     honba: context.honba,
     dora_indicators: context.doraIndicators.map(toDoraIndicator),
     ura_dora_indicators: hasRiichi ? context.uraDoraIndicators.map(toDoraIndicator) : [],
-    melds,
+    melds: melds.map(({ meld_type, suit, tiles, is_open }) => ({ meld_type, suit, tiles, is_open })),
   };
 };
 
@@ -81,8 +81,20 @@ export const getTierLabel = (tier: ScoreTier, han: number, t: Translation): stri
   return multiple > 1 ? t.yakumanMultiples[multiple - 2] : t.tiers[tier];
 };
 
-export const formatPoints = (result: ScoreResult, context: GameContext, t: Translation): string => {
-  if (!context.isTsumo) return `${result.points} ${t.points}`;
-  if (context.seatWind === 'east') return `${result.points} ${t.points} ${t.all}`;
-  return `${result.additional_points} / ${result.points} ${t.points}`;
+export type Payment = { payer: keyof Translation['payers']; points: number };
+
+/** Who pays what, and what the winner receives in total. */
+export const getPayments = (
+  { points, additional_points: additional }: ScoreResult,
+  { isTsumo, seatWind }: GameContext
+): { total: number; payments: Payment[] } => {
+  if (!isTsumo) return { total: points, payments: [{ payer: 'discarder', points }] };
+  if (seatWind === 'east') return { total: points * 3, payments: [{ payer: 'everyone', points }] };
+  return {
+    total: points + additional * 2,
+    payments: [
+      { payer: 'dealer', points },
+      { payer: 'others', points: additional },
+    ],
+  };
 };

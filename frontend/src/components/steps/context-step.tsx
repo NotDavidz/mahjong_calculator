@@ -1,29 +1,39 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/button';
 import { DoraRow } from '@/components/dora-row';
-import { LoadingHint } from '@/components/loading-hint';
-import { NavigationRow } from '@/components/navigation-row';
+import { HandView, MeldsView } from '@/components/hand-view';
+import { Notice } from '@/components/notice';
+import { Screen, Section } from '@/components/screen';
 import { SegmentedControl } from '@/components/segmented-control';
 import { CounterRow, SwitchRow } from '@/components/setting-row';
-import { TileIcon } from '@/components/tile-icon';
-import { TilePickerModal } from '@/components/tile-picker-modal';
-import { Colors } from '@/constants/theme';
+import { SlowHint } from '@/components/slow-hint';
+import { TileSheet } from '@/components/tile-sheet';
+import { Colors, Fonts } from '@/constants/theme';
 import type { Locale, Translation } from '@/i18n/translations';
 import { getYakuName } from '@/i18n/yaku';
 import { availableOptions } from '@/lib/scoring';
 import type { GameContext, Meld, Wind } from '@/types';
 
-const WINDS: Wind[] = ['east', 'south', 'west', 'north'];
+const WINDS: { value: Wind; glyph: string }[] = [
+  { value: 'east', glyph: '東' },
+  { value: 'south', glyph: '南' },
+  { value: 'west', glyph: '西' },
+  { value: 'north', glyph: '北' },
+];
 
 type Props = {
   t: Translation;
   locale: Locale;
   loading: boolean;
+  notice: string | null;
   hand: string[];
   melds: Meld[];
   winTileIndex: number | null;
   context: GameContext;
+  langLabel: string;
+  onToggleLang: () => void;
   onSelectWinTile: (index: number) => void;
   onChangeContext: (changes: Partial<GameContext>) => void;
   onBack: () => void;
@@ -34,10 +44,13 @@ export const ContextStep = ({
   t,
   locale,
   loading,
+  notice,
   hand,
   melds,
   winTileIndex,
   context,
+  langLabel,
+  onToggleLang,
   onSelectWinTile,
   onChangeContext,
   onBack,
@@ -48,50 +61,119 @@ export const ContextStep = ({
   const { canRiichi, hasRiichi, canFirstTurnWin } = availableOptions(context, melds);
 
   const yaku = (name: string) => getYakuName(name, locale);
-  const windOptions = WINDS.map(value => ({ value, label: t.winds[value] }));
+  const windOptions = WINDS.map(wind => ({ ...wind, label: t.windNames[wind.value] }));
 
   return (
-    <View>
-      <Text style={styles.title}>{t.winningTilePrompt}</Text>
-      <View style={styles.hand}>
-        {hand.map((tile, index) => (
-          <TouchableOpacity
-            key={index}
-            accessibilityRole="button"
-            accessibilityLabel={tile}
-            accessibilityState={{ selected: winTileIndex === index }}
-            activeOpacity={0.8}
-            onPress={() => onSelectWinTile(index)}
-            style={[styles.tile, winTileIndex === index && styles.winningTile]}
-          >
-            <TileIcon name={tile} />
-          </TouchableOpacity>
-        ))}
-      </View>
+    <>
+      <Screen
+        title={t.steps.context}
+        step={2}
+        backLabel={t.back}
+        onBack={onBack}
+        langLabel={langLabel}
+        onToggleLang={onToggleLang}
+        hero={
+          <View style={styles.hero}>
+            <Text style={styles.prompt}>{t.winningTilePrompt}</Text>
+            <HandView hand={hand} selectedIndex={winTileIndex} onPressTile={onSelectWinTile} />
+            <MeldsView melds={melds} />
+          </View>
+        }
+        footer={
+          <>
+            {notice && <Notice message={notice} />}
+            {loading && <SlowHint message={t.slowServer} />}
+            <Button
+              label={
+                loading
+                  ? t.calculating
+                  : winTileIndex === null
+                    ? t.winningTilePrompt
+                    : t.calculateButton
+              }
+              loading={loading}
+              disabled={winTileIndex === null}
+              onPress={onCalculate}
+            />
+          </>
+        }
+      >
+        <Section title={t.winType}>
+          <SegmentedControl
+            label={t.winType}
+            options={[
+              { value: 'tsumo', label: t.tsumo, hint: t.tsumoHint },
+              { value: 'ron', label: t.ron, hint: t.ronHint },
+            ]}
+            value={isTsumo ? 'tsumo' : 'ron'}
+            onChange={value => onChangeContext({ isTsumo: value === 'tsumo' })}
+          />
+        </Section>
 
-      <View style={styles.card}>
-        <SegmentedControl
-          options={[
-            { value: 'tsumo', label: t.tsumo },
-            { value: 'ron', label: t.ron },
-          ]}
-          value={isTsumo ? 'tsumo' : 'ron'}
-          onChange={value => onChangeContext({ isTsumo: value === 'tsumo' })}
-        />
+        {canRiichi && (
+          <Section title={t.riichi}>
+            <SegmentedControl
+              label={t.riichi}
+              options={[
+                { value: 'none', label: t.none },
+                { value: 'riichi', label: t.riichi },
+                { value: 'double', label: t.doubleRiichi },
+              ]}
+              value={context.riichi}
+              onChange={riichi => onChangeContext({ riichi })}
+            />
+            {hasRiichi && (
+              <SwitchRow
+                label={yaku('Ippatsu')}
+                value={context.isIppatsu}
+                onChange={isIppatsu => onChangeContext({ isIppatsu })}
+              />
+            )}
+          </Section>
+        )}
 
-        <View style={styles.settings}>
+        <Section title={t.winds}>
+          <SegmentedControl
+            label={t.seatWind}
+            showLabel
+            options={windOptions}
+            value={seatWind}
+            onChange={wind => onChangeContext({ seatWind: wind })}
+          />
+          <SegmentedControl
+            label={t.roundWind}
+            showLabel
+            options={windOptions}
+            value={context.roundWind}
+            onChange={roundWind => onChangeContext({ roundWind })}
+          />
+        </Section>
+
+        <Section title={t.dora}>
+          <DoraRow
+            label={t.doraIndicators}
+            removeHint={t.tapToRemove}
+            tiles={context.doraIndicators}
+            onAdd={() => setPicker('doraIndicators')}
+            onChange={doraIndicators => onChangeContext({ doraIndicators })}
+          />
+          {hasRiichi && (
+            <DoraRow
+              label={t.uraDoraIndicators}
+              removeHint={t.tapToRemove}
+              tiles={context.uraDoraIndicators}
+              onAdd={() => setPicker('uraDoraIndicators')}
+              onChange={uraDoraIndicators => onChangeContext({ uraDoraIndicators })}
+            />
+          )}
+        </Section>
+
+        <Section title={t.extras}>
           <CounterRow
             label={t.honba}
             value={context.honba}
             onChange={honba => onChangeContext({ honba })}
           />
-          {canFirstTurnWin && (
-            <SwitchRow
-              label={yaku(!isTsumo ? 'Renhou' : seatWind === 'east' ? 'Tenhou' : 'Chiihou')}
-              value={context.isFirstTurnWin}
-              onChange={isFirstTurnWin => onChangeContext({ isFirstTurnWin })}
-            />
-          )}
           {/* A win cannot be both off a kan and on the last tile. */}
           <SwitchRow
             label={yaku(isTsumo ? 'Rinshan Kaihou' : 'Chankan')}
@@ -107,104 +189,34 @@ export const ContextStep = ({
               onChangeContext(isUnderTheSea ? { isUnderTheSea, isKanWin: false } : { isUnderTheSea })
             }
           />
-        </View>
-
-        {canRiichi && (
-          <>
-            <Text style={styles.sectionLabel}>{t.riichi}</Text>
-            <SegmentedControl
-              options={[
-                { value: 'none', label: t.none },
-                { value: 'riichi', label: t.riichi },
-                { value: 'double', label: t.doubleRiichi },
-              ]}
-              value={context.riichi}
-              onChange={riichi => onChangeContext({ riichi })}
+          {canFirstTurnWin && (
+            <SwitchRow
+              label={yaku(!isTsumo ? 'Renhou' : seatWind === 'east' ? 'Tenhou' : 'Chiihou')}
+              value={context.isFirstTurnWin}
+              onChange={isFirstTurnWin => onChangeContext({ isFirstTurnWin })}
             />
-          </>
-        )}
-        {hasRiichi && (
-          <SwitchRow
-            label={yaku('Ippatsu')}
-            value={context.isIppatsu}
-            onChange={isIppatsu => onChangeContext({ isIppatsu })}
-          />
-        )}
-
-        <DoraRow
-          label={t.doraIndicators}
-          tiles={context.doraIndicators}
-          onAdd={() => setPicker('doraIndicators')}
-          onChange={doraIndicators => onChangeContext({ doraIndicators })}
-        />
-        {hasRiichi && (
-          <DoraRow
-            label={t.uraDoraIndicators}
-            tiles={context.uraDoraIndicators}
-            onAdd={() => setPicker('uraDoraIndicators')}
-            onChange={uraDoraIndicators => onChangeContext({ uraDoraIndicators })}
-          />
-        )}
-
-        <Text style={styles.sectionLabel}>{t.seatWind}</Text>
-        <SegmentedControl
-          options={windOptions}
-          value={seatWind}
-          onChange={wind => onChangeContext({ seatWind: wind })}
-        />
-        <Text style={styles.sectionLabel}>{t.roundWind}</Text>
-        <SegmentedControl
-          options={windOptions}
-          value={context.roundWind}
-          onChange={roundWind => onChangeContext({ roundWind })}
-        />
-      </View>
-
-      <NavigationRow
-        backLabel={t.back}
-        nextLabel={loading ? t.calculating : t.calculateButton}
-        onBack={onBack}
-        onNext={onCalculate}
-        disabled={loading}
-      />
-      {loading && <LoadingHint message={t.slowServer} />}
+          )}
+        </Section>
+      </Screen>
 
       {picker && (
-        <TilePickerModal
+        <TileSheet
           t={t}
-          onClose={() => setPicker(null)}
+          title={t[picker]}
+          closeLabel={t.cancel}
           onSelect={tile => {
             onChangeContext({ [picker]: [...context[picker], tile] });
             setPicker(null);
           }}
+          onClose={() => setPicker(null)}
         />
       )}
-    </View>
+    </>
   );
 };
 
 const styles = StyleSheet.create({
-  title: { color: Colors.accent, fontSize: 20, fontWeight: '700', marginBottom: 18 },
-  hand: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  // The transparent border keeps tiles from shifting when one is selected.
-  tile: { margin: 1, borderWidth: 3, borderColor: 'transparent', borderRadius: 8 },
-  winningTile: { borderColor: Colors.highlight, transform: [{ translateY: -12 }] },
-  card: {
-    backgroundColor: Colors.surface,
-    padding: 24,
-    borderRadius: 20,
-    marginTop: 25,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  settings: { marginTop: 20 },
-  sectionLabel: {
-    color: Colors.textMuted,
-    fontSize: 14,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginTop: 20,
-    marginBottom: 8,
-  },
+  // Leaves room for the winning tile to lift.
+  hero: { gap: 20 },
+  prompt: { fontFamily: Fonts.strong, fontSize: 17, color: Colors.onFelt },
 });
