@@ -30,6 +30,13 @@ export type GameContext = {
   uraDoraIndicators: string[];
 };
 
+export type Photo = {
+  uri: string;
+  width: number;
+  /** Turn the photo a quarter to the left so that its right edge becomes the top. */
+  turnLeft?: boolean;
+};
+
 export type ScanResult = {
   closed_hand_raw: string[];
   bottom_row_raw: string[];

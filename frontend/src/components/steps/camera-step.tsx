@@ -1,6 +1,14 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -9,8 +17,8 @@ import { Notice } from '@/components/notice';
 import { SlowHint } from '@/components/slow-hint';
 import { Colors, Fonts, GUTTER } from '@/constants/theme';
 import type { Translation } from '@/i18n/translations';
+import type { Photo } from '@/types';
 
-type Photo = { uri: string; width: number };
 
 type Props = {
   t: Translation;
@@ -21,14 +29,18 @@ type Props = {
 };
 
 /**
- * The scanner expects the concealed hand above the melds in the photo.
+ * A hand is one long row, so it is photographed with the phone held sideways.
+ * The scanner needs the concealed hand above the melds in the final photo.
  *
- * The native app is locked to portrait and used with the phone held sideways,
- * so its guide is drawn rotated: melds on the left, concealed hand on the right.
- * A browser photo always matches what is on screen, so there the guide is simply
- * concealed hand on top and melds below.
+ * - Portrait screen: the guide is drawn turned, to be read with the phone rotated
+ *   to the left. The right edge of the screen is then the top of the photo.
+ * - Landscape screen (a browser that has rotated, or a computer): the guide is
+ *   upright.
  */
-const isWeb = Platform.OS === 'web';
+const needsTurning = (sideways: boolean, photo: { width: number; height: number }) =>
+  // A browser photo always matches the screen. A native one may already have been
+  // turned using the motion sensor, which is unreliable when held over a table.
+  sideways && (Platform.OS === 'web' || photo.height > photo.width);
 
 export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) => {
   const camera = useRef<CameraView>(null);
@@ -36,6 +48,9 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
   const [permission, requestPermission] = useCameraPermissions();
   const [ready, setReady] = useState(false);
   const [problem, setProblem] = useState<'cameraPermission' | 'cameraUnavailable' | null>(null);
+
+  const { width, height } = useWindowDimensions();
+  const sideways = height > width;
 
   const granted = permission?.granted;
   useEffect(() => {
@@ -47,17 +62,17 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
       .catch(() => setProblem('cameraUnavailable'));
   }, [granted, requestPermission]);
 
-  const takePhoto = async () => {
+  const takePhoto = async (): Promise<Photo> => {
     const photo = await camera.current?.takePictureAsync({ quality: 1 });
     if (!photo) throw new Error('The camera returned no photo');
-    return photo;
+    return { uri: photo.uri, width: photo.width, turnLeft: needsTurning(sideways, photo) };
   };
 
   const message = problem ? t.errors[problem] : notice;
-  const labelStyle = [styles.frameLabel, !isWeb && styles.rotated];
+  const labelStyle = [styles.frameLabel, sideways && styles.turned];
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, !sideways && styles.screenLandscape]}>
       {granted && !problem && (
         <CameraView
           ref={camera}
@@ -79,23 +94,26 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
         >
           <Icon name="close" color={Colors.onFelt} size={26} />
         </TouchableOpacity>
+        {sideways && !problem && <Text style={styles.instruction}>{t.turnPhone}</Text>}
       </View>
 
-      {problem ? (
-        <View style={styles.problem} />
-      ) : (
-        <View style={[styles.frames, isWeb && styles.framesWeb]}>
-          <View style={[styles.frame, styles.meldFrame]}>
-            <Text style={labelStyle}>{t.melds}</Text>
-          </View>
-          <View style={[styles.frame, styles.handFrame]}>
-            <Text style={labelStyle}>{t.concealedHand}</Text>
-          </View>
+      <View style={styles.stage}>
+        <View style={[styles.frames, !sideways && styles.framesLandscape]}>
+          {!problem && (
+            <>
+              <View style={styles.frame}>
+                <Text style={labelStyle}>{t.melds}</Text>
+              </View>
+              <View style={styles.frame}>
+                <Text style={labelStyle}>{t.concealedHand}</Text>
+              </View>
+            </>
+          )}
         </View>
-      )}
-
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 20 }]}>
         {message && <Notice message={message} />}
+      </View>
+
+      <View style={[styles.controls, { paddingBottom: insets.bottom + 20 }]}>
         {problem ? (
           <Button label={t.back} variant="secondary" onPress={onClose} />
         ) : (
@@ -129,20 +147,35 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.black },
-  top: { backgroundColor: Colors.overlay, paddingHorizontal: 8, paddingBottom: 8 },
+  screenLandscape: { flexDirection: 'row' },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: Colors.overlay,
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+  },
+  instruction: {
+    flex: 1,
+    alignSelf: 'center',
+    marginRight: 44,
+    fontFamily: Fonts.strong,
+    fontSize: 16,
+    color: Colors.onFelt,
+    textAlign: 'center',
+  },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  problem: { flex: 1 },
-  frames: { flex: 1, flexDirection: 'row', gap: 14, padding: GUTTER },
-  framesWeb: { flexDirection: 'column-reverse' },
+  stage: { flex: 1, padding: GUTTER, gap: 14 },
+  frames: { flex: 1, flexDirection: 'row', gap: 14 },
+  framesLandscape: { flexDirection: 'column-reverse' },
   frame: {
+    flex: 1,
     borderWidth: 3,
     borderColor: Colors.onFelt,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  handFrame: { flex: 3 },
-  meldFrame: { flex: 2, borderStyle: 'dashed' },
   frameLabel: {
     fontFamily: Fonts.display,
     fontSize: 22,
@@ -150,9 +183,11 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0, 0, 0, 0.8)',
     textShadowRadius: 6,
   },
-  rotated: { width: 220, textAlign: 'center', transform: [{ rotate: '90deg' }] },
-  bottom: {
+  turned: { width: 220, textAlign: 'center', transform: [{ rotate: '90deg' }] },
+  controls: {
     backgroundColor: Colors.overlay,
+    justifyContent: 'center',
+    minWidth: 120,
     paddingTop: 16,
     paddingHorizontal: GUTTER,
     gap: 12,

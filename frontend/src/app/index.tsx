@@ -19,10 +19,9 @@ import { prepareImage } from '@/lib/prepare-image';
 import { savePhoto } from '@/lib/save-photo';
 import { buildScoreRequest, DEFAULT_CONTEXT } from '@/lib/scoring';
 import { sortTiles } from '@/lib/tiles';
-import type { GameContext, Meld, ScoreResult } from '@/types';
+import type { GameContext, Meld, Photo, ScoreResult } from '@/types';
 
 type Step = 'home' | 'camera' | 'edit' | 'context' | 'result';
-type Photo = { uri: string; width: number };
 
 export default function IndexScreen() {
   const [locale, setLocale] = useState<Locale>('en');
@@ -70,7 +69,7 @@ export default function IndexScreen() {
       const photo = await getPhoto();
       if (!photo) return;
 
-      const uri = await prepareImage(photo.uri, photo.width);
+      const uri = await prepareImage(photo);
       if (keepCopy) await savePhoto(uri);
 
       const scanned = await scanImage(uri);

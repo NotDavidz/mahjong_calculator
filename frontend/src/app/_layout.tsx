@@ -28,6 +28,11 @@ export default function RootLayout() {
           content="Scan a riichi mahjong hand and calculate its han, fu and points."
         />
         <meta name="theme-color" content={Colors.felt} />
+        {/*
+          expo-camera mirrors the preview unless the browser reports a rear camera,
+          but never the photo. Tiles have to appear where they will be scanned.
+        */}
+        <style>{'video { transform: none !important; }'}</style>
       </Head>
       <StatusBar style="light" />
       <Stack
