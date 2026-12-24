@@ -55,6 +55,7 @@ export default function IndexScreen() {
       notice={flow.notice}
       onStart={source => flow.begin(source, { mode })}
       onOpenGame={() => router.push('/game')}
+      onOpenRules={() => router.push('/rules')}
     />
   );
 }

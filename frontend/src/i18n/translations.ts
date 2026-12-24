@@ -95,6 +95,24 @@ const en = {
   windNames: { east: 'East', south: 'South', west: 'West', north: 'North' },
   meldTypes: { pon: 'Pon', chi: 'Chi', kan: 'Kan', ankan: 'Ankan' },
 
+  // Reference
+  guide: {
+    title: 'Yaku and Rules',
+    scoring: 'Scoring',
+    rules: 'Rules',
+    closedOnly: 'Closed hand only',
+    openOrClosed: 'Open or closed',
+    openWorth: (han: number | string) => `${han} Han if open`,
+    scoreTable: 'Score Table',
+    winner: 'Winner',
+    nonDealer: 'Non-Dealer',
+    paysRon: 'Paid in full by the discarder. Four players, before honba.',
+    paysTsumo: 'Paid by each non-dealer / by the dealer. Four players, before honba.',
+    paysDealerTsumo: 'Paid by each of the others. Four players, before honba.',
+    limitNote: 'From 5 han up, fu no longer matter.',
+    countingFu: 'Counting Fu',
+  },
+
   // Full game
   game: {
     player: (number: number) => `Player ${number}`,
@@ -286,6 +304,23 @@ const zh: Translation = {
 
   windNames: { east: '东', south: '南', west: '西', north: '北' },
   meldTypes: { pon: '碰', chi: '吃', kan: '明杠', ankan: '暗杠' },
+
+  guide: {
+    title: '役种与规则',
+    scoring: '点数',
+    rules: '规则',
+    closedOnly: '仅限门前清',
+    openOrClosed: '副露亦可',
+    openWorth: han => `副露时 ${han} 番`,
+    scoreTable: '点数表',
+    winner: '和牌者',
+    nonDealer: '闲家',
+    paysRon: '由放铳者全额支付。四人，不含本场。',
+    paysTsumo: '每位闲家支付 / 庄家支付。四人，不含本场。',
+    paysDealerTsumo: '其他三家各自支付。四人，不含本场。',
+    limitNote: '五番以上不再计算符数。',
+    countingFu: '符数计算',
+  },
 
   game: {
     player: number => `玩家 ${number}`,

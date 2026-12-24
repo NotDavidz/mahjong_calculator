@@ -25,6 +25,7 @@ type Props = {
   onChangeMode: (mode: GameMode) => void;
   onStart: (source: HandSource) => void;
   onOpenGame: () => void;
+  onOpenRules: () => void;
 };
 
 export const HomeStep = ({
@@ -37,6 +38,7 @@ export const HomeStep = ({
   onChangeMode,
   onStart,
   onOpenGame,
+  onOpenRules,
 }: Props) => {
   const insets = useSafeAreaInsets();
   const [choosingMode, setChoosingMode] = useState(false);
@@ -93,7 +95,22 @@ export const HomeStep = ({
             style={styles.half}
           />
         </View>
-        <Button label={t.fullGame} variant="outline" disabled={loading} onPress={onOpenGame} />
+        <View style={styles.pair}>
+          <Button
+            label={t.fullGame}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenGame}
+            style={styles.half}
+          />
+          <Button
+            label={t.guide.title}
+            variant="outline"
+            disabled={loading}
+            onPress={onOpenRules}
+            style={styles.half}
+          />
+        </View>
         {loading ? (
           <SlowHint message={t.slowServer} color={Colors.onFeltMuted} />
         ) : (

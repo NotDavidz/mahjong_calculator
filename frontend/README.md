@@ -22,12 +22,13 @@ EXPO_PUBLIC_API_URL=http://localhost:8000 npm run web
 
 ## Layout
 
-- `src/app`: the pages: `index` (single hand), `game` (full game) and `share` (a shared game)
+- `src/app`: the pages: `index` (single hand), `game` (full game), `rules` (the yaku and rules reference) and `share` (a shared game)
 - `src/components/steps`: the steps of entering one hand
 - `src/components/game`: the full-game tracker
 - `src/components`: shared UI
 - `src/hooks/use-hand-flow.ts`: scanning, editing and scoring a hand, used by both `index` and `game`
 - `src/i18n`: English and Chinese text, and the yaku name table
+- `src/data/yaku-guide.json`: the yaku reference. The backend tests score every example in it
 - `src/lib/game.ts`: the rules of a full game. Scores are always replayed from the list of rounds
 - `src/lib/game-code.ts`: packs a game into a share link. Old links must keep working, so read its header before changing it
 - `src/lib`: tile helpers, scoring helpers and API calls

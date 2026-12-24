@@ -340,6 +340,10 @@ export default function GameScreen() {
           }}
           onAdjust={() => setSheet('adjust')}
           onPenalty={() => setSheet('penalty')}
+          onOpenRules={() => {
+            setSheet(null);
+            router.push('/rules');
+          }}
           onEnd={() => {
             setSheet(null);
             update({ ...game, ended: true });

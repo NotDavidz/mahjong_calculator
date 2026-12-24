@@ -44,7 +44,7 @@ export const parseTile = (tile: string): { suit: Suit; digit: string } => {
     : { suit: SUITS[tile[1]], digit: tile[0] };
 };
 
-const tileName = (suit: Suit, digit: string) =>
+export const tileName = (suit: Suit, digit: string) =>
   suit === 'honors' ? HONORS[Number(digit) - 1] : digit + SUIT_LETTERS[suit];
 
 export const meldTiles = (meld: Meld): string[] =>

@@ -16,6 +16,7 @@ type MoreProps = {
   onAdjust: () => void;
   onPenalty: () => void;
   onEnd: () => void;
+  onOpenRules: () => void;
   onClose: () => void;
 };
 
@@ -25,6 +26,7 @@ export const MoreSheet = ({
   onAdjust,
   onPenalty,
   onEnd,
+  onOpenRules,
   onClose,
 }: MoreProps) => {
   const { t } = useLocale();
@@ -35,6 +37,7 @@ export const MoreSheet = ({
         value={facePlayers}
         onChange={onChangeFacePlayers}
       />
+      <Button label={t.guide.title} variant="secondary" onPress={onOpenRules} />
       <Button label={t.game.adjust} variant="secondary" onPress={onAdjust} />
       <Button label={t.game.penalty} variant="secondary" onPress={onPenalty} />
       <Button label={t.game.end} variant="secondary" onPress={onEnd} />
