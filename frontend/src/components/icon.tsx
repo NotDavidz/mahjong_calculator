@@ -3,8 +3,6 @@ import type { SvgProps } from 'react-native-svg';
 // Lucide icons, see assets/icons/LICENSE.
 import Camera from '@/assets/icons/camera.svg';
 import ChevronLeft from '@/assets/icons/chevron-left.svg';
-import Image from '@/assets/icons/image.svg';
-import LayoutGrid from '@/assets/icons/layout-grid.svg';
 import Delete from '@/assets/icons/delete.svg';
 import Minus from '@/assets/icons/minus.svg';
 import Plus from '@/assets/icons/plus.svg';
@@ -17,8 +15,6 @@ const ICONS = {
   back: ChevronLeft,
   delete: Delete,
   undo: Undo,
-  photo: Image,
-  tiles: LayoutGrid,
   minus: Minus,
   plus: Plus,
   warning: TriangleAlert,

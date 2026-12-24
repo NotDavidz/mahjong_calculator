@@ -96,3 +96,6 @@ npm install
 EXPO_PUBLIC_API_URL=http://localhost:8000 npm run web
 ```
 Leave out `EXPO_PUBLIC_API_URL` to use the hosted backend. See the [frontend README](frontend/README.md) for more.
+
+### 3. Deployment
+A push to `main` deploys the backend to Cloud Run and the web app to Firebase Hosting. See [docs/deployment.md](docs/deployment.md) for the one-time setup.

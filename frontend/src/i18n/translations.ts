@@ -2,7 +2,6 @@ export type Locale = 'en' | 'zh';
 
 const en = {
   title: 'Mahjong Calculator',
-  subtitle: 'Scan a riichi hand to get its han, fu and points.',
   back: 'Back',
   cancel: 'Cancel',
   steps: { edit: 'Your tiles', context: 'How you won', result: 'Score' },
@@ -12,8 +11,7 @@ const en = {
   uploadFromGallery: 'Use a Photo',
   enterManually: 'Pick Tiles',
   analyzing: 'Reading your tiles...',
-  layoutTitle: 'Lay your hand out in two rows',
-  layoutHint: 'Concealed tiles on top, called melds underneath. Leave a clear gap between the rows.',
+  layoutHint: 'In photos, keep concealed tiles on top and melds below.',
   slowServer: 'The server may be waking up. This can take up to a minute.',
   melds: 'Melds',
   concealedHand: 'Concealed Hand',
@@ -111,7 +109,6 @@ export type Translation = typeof en;
 
 const zh: Translation = {
   title: '日麻计分器',
-  subtitle: '扫描手牌，计算番数、符数和点数。',
   back: '返回',
   cancel: '取消',
   steps: { edit: '你的手牌', context: '和牌方式', result: '得分' },
@@ -120,8 +117,7 @@ const zh: Translation = {
   uploadFromGallery: '选择照片',
   enterManually: '手动选牌',
   analyzing: '正在识别...',
-  layoutTitle: '将手牌摆成两排',
-  layoutHint: '门前手牌在上，副露在下，两排之间留出明显间隔。',
+  layoutHint: '拍照时，门前手牌在上，副露在下。',
   slowServer: '服务器可能正在启动，最多需要一分钟。',
   melds: '副露',
   concealedHand: '门前手牌',
