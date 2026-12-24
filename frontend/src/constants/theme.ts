@@ -28,12 +28,12 @@ export const Colors = {
 
 export const TierColors = {
   normal: Colors.felt,
-  mangan: '#1D5C8F',
-  haneman: '#4B469B',
-  baiman: '#7B3590',
-  sanbaiman: '#A02868',
-  yakuman: '#B3261A',
-  countedYakuman: '#B3261A',
+  mangan: '#1C4766',
+  haneman: '#3B3A70',
+  baiman: '#5A2F69',
+  sanbaiman: '#742850',
+  yakuman: '#7E1F18',
+  countedYakuman: '#7E1F18',
 } as const;
 
 /** Browsers need fallbacks spelled out, or Chinese text drops to the default serif. */

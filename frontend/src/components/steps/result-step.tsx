@@ -2,7 +2,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen, Section } from '@/components/screen';
-import { Sunburst } from '@/components/sunburst';
 import { WinDetails } from '@/components/win-details';
 import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts, TierColors } from '@/constants/theme';
@@ -55,7 +54,6 @@ export const ResultStep = ({
       heroColor={TierColors[tier ?? 'normal']}
       hero={
         <View style={styles.hero}>
-          {tier && <Sunburst />}
           {tier && <Text style={styles.tier}>{getTierLabel(tier, value, t)}</Text>}
           <Text accessibilityLabel={`${formatPoints(total)} ${t.points}`} style={styles.points}>
             {formatPoints(total)}

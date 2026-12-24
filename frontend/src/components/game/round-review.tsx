@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen, Section } from '@/components/screen';
-import { Sunburst } from '@/components/sunburst';
 import { WinDetails } from '@/components/win-details';
 import { WindBadge } from '@/components/wind-badge';
 import { Colors, Fonts, TierColors } from '@/constants/theme';
@@ -53,7 +52,6 @@ export const RoundReview = ({ game, result, endsGame, onBack, onConfirm, onAddWi
       heroColor={TierColors[tier ?? 'normal']}
       hero={
         <View style={styles.hero}>
-          {tier && <Sunburst />}
           <RoundOutcome game={game} round={round} table={before} onFelt />
           {wins.map(win => (
             <View key={win.player} style={styles.win}>
