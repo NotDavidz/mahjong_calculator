@@ -39,3 +39,7 @@ class HandRequest(BaseModel):
     dora_indicators: list[DoraIndicator] = []
     ura_dora_indicators: list[DoraIndicator] = []
     melds: list[MeldModel] = []
+    players: Literal[3, 4] = 4
+    # False for sanma, which plays without 2m to 8m and chi, and sets norths aside as kita.
+    full_tile_set: bool = True
+    kita: Annotated[int, Field(ge=0, le=4)] = 0

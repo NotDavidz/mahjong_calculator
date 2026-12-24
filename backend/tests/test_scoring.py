@@ -77,4 +77,5 @@ def test_frontend_table_covers_every_yaku():
     source = Path(__file__).parents[2] / "frontend/src/i18n/yaku.ts"
     keys = {a or b for a, b in re.findall(r"^  (?:'([^']+)'|(\w+)): \{", source.read_text(encoding="utf-8"), re.M)}
     names = {yaku.name for yaku in vars(YakuConfig()).values()}
-    assert keys == names
+    # Kita is added by app.scoring, not by the library.
+    assert keys == names | {"Kita"}
