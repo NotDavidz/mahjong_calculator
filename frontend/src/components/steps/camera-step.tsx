@@ -84,7 +84,7 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
         />
       )}
 
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.top, { paddingTop: insets.top + 8, paddingLeft: insets.left + 8 }]}>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t.cancel}
@@ -113,7 +113,12 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
         {message && <Notice message={message} />}
       </View>
 
-      <View style={[styles.controls, { paddingBottom: insets.bottom + 20 }]}>
+      <View
+        style={[
+          styles.controls,
+          { paddingBottom: insets.bottom + 20, paddingRight: insets.right + GUTTER },
+        ]}
+      >
         {problem ? (
           <Button label={t.back} variant="secondary" onPress={onClose} />
         ) : (

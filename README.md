@@ -42,6 +42,7 @@ In addition to the ONNX model in the repo, here is the training set and model av
 * **Full Game Beta:** Tracks a whole game for four players, sanma (with kita) or three players with every tile. Handles riichi sticks, honba, dealer changes, draws, double ron and final placement, and scans the winner's hand to work out the point transfer.
 * **Share Links:** A finished or ongoing game fits in a link that shows every round. The game is stored in the link itself, so there is no account or database.
 * **Yaku & Rules Reference:** Every yaku with its han and an example hand, a score table, fu counting and the rules, including three-player play.
+* **Installable:** In Safari on an iPhone, Share, then Add to Home Screen, opens it full screen like an app. Chrome on Android offers Install App.
 * **Bilingual UI:** Full localization support for English and Simplified Chinese (中文).
 
 ---
