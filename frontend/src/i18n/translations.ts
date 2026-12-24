@@ -137,6 +137,10 @@ const en = {
     abort: 'Abortive Draw',
 
     facePlayers: 'Turn scores to face each player',
+    seats: 'Seats',
+    emptySeat: 'Tap the side where nobody sits',
+    turnSeats: 'Turn the Table',
+    done: 'Done',
     adjust: 'Correct the Scores',
     adjustSum: (points: string) => `This changes the total by ${points}.`,
     save: 'Save',
@@ -322,6 +326,10 @@ const zh: Translation = {
     abort: '途中流局',
 
     facePlayers: '让分数朝向每位玩家',
+    seats: '座位',
+    emptySeat: '点击没有人坐的一侧',
+    turnSeats: '转动座位',
+    done: '完成',
     adjust: '修正点数',
     adjustSum: points => `总点数将变化 ${points}。`,
     save: '保存',
