@@ -53,6 +53,7 @@ export const GameSetup = ({ initial, defaultMode, onBack, onStart }: Props) => {
       day: Math.floor((now.getTime() - now.getTimezoneOffset() * 60 * 1000) / DAY),
       rounds: [],
       riichi: [],
+      dora: [],
       ended: false,
     });
   };

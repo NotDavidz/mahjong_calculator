@@ -5,7 +5,7 @@ import { Icon } from './icon';
 import { SettingRow } from './setting-row';
 import { Tile } from './tile';
 
-const MAX_INDICATORS = 5;
+export const MAX_INDICATORS = 5;
 const TILE_WIDTH = 32;
 
 type Props = {

@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Icon, type IconName } from '@/components/icon';
 import { LangButton } from '@/components/screen';
 import { Stick } from '@/components/stick';
+import { Tile } from '@/components/tile';
 import { Colors, Fonts, MAX_CONTENT_WIDTH } from '@/constants/theme';
 import { useLocale } from '@/i18n/locale';
 import { playerName, roundLabel } from '@/lib/describe-game';
@@ -37,6 +38,7 @@ type Props = {
   onMore: () => void;
   onEnd: () => void;
   onSeats: () => void;
+  onDora: () => void;
 };
 
 /** The table seen from above. Play runs counterclockwise. */
@@ -57,6 +59,7 @@ export const GameTable = ({
   onMore,
   onEnd,
   onSeats,
+  onDora,
 }: Props) => {
   const { t, locale, langLabel, onToggleLang } = useLocale();
   const insets = useSafeAreaInsets();
@@ -114,6 +117,25 @@ export const GameTable = ({
               <Counter stick="honba" label={t.honba} value={table.honba} />
               <Counter stick="riichi" label={t.riichi} value={table.sticks + game.riichi.length} />
             </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={[t.doraIndicators, ...game.dora].join(' ')}
+              onPress={onDora}
+              style={styles.dora}
+            >
+              {game.dora.length > 0 ? (
+                game.dora.map((tile, index) => (
+                  <Tile key={index} name={tile} width={game.dora.length > 2 ? 24 : 34} />
+                ))
+              ) : (
+                <>
+                  <View style={styles.noDora}>
+                    <Icon name="plus" color={Colors.onFeltMuted} size={18} />
+                  </View>
+                  <Text style={styles.doraLabel}>{t.dora}</Text>
+                </>
+              )}
+            </TouchableOpacity>
           </View>
           <View style={seats[1] === null ? styles.emptySide : styles.side}>{seat(1)}</View>
         </View>
@@ -254,6 +276,28 @@ const styles = StyleSheet.create({
   counter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   counterValue: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, color: Colors.selected },
   zero: { color: Colors.onFeltMuted },
+  dora: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 48,
+    minWidth: 48,
+    // Three to a row at the smaller size.
+    maxWidth: 88,
+  },
+  noDora: {
+    width: 28,
+    height: 38,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Colors.onFeltMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doraLabel: { marginLeft: 4, fontFamily: Fonts.strong, fontSize: 15, color: Colors.onFeltMuted },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stopText: {
     flex: 1,

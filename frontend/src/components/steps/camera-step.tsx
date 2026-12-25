@@ -42,6 +42,9 @@ const needsTurning = (sideways: boolean, photo: { width: number; height: number 
   // turned using the motion sensor, which is unreliable when held over a table.
   sideways && (Platform.OS === 'web' || photo.height > photo.width);
 
+/** On the web, the event is the browser's own error, though its type leaves out the name. */
+const isRefusal = (event: object) => 'name' in event && event.name === 'NotAllowedError';
+
 export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) => {
   const camera = useRef<CameraView>(null);
   const insets = useSafeAreaInsets();
@@ -52,7 +55,8 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
   const { width, height } = useWindowDimensions();
   const sideways = height > width;
 
-  const granted = permission?.granted;
+  // A browser asks when the camera starts. Asking beforehand as well can prompt twice.
+  const granted = Platform.OS === 'web' || permission?.granted;
   useEffect(() => {
     if (granted !== false) return;
     requestPermission()
@@ -80,7 +84,7 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
           facing="back"
           autofocus="on"
           onCameraReady={() => setReady(true)}
-          onMountError={() => setProblem('cameraUnavailable')}
+          onMountError={event => setProblem(isRefusal(event) ? 'cameraPermission' : 'cameraUnavailable')}
         />
       )}
 

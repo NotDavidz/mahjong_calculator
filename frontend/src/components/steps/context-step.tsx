@@ -19,7 +19,11 @@ import { playerCount } from '@/lib/tiles';
 import type { GameContext, HandTiles } from '@/types';
 
 /** What a tracked game already knows, beyond what is in the context. */
-export type GameFacts = { hasRiichi: boolean };
+export type GameFacts = {
+  hasRiichi: boolean;
+  /** The dora indicators were set at the table, so there is no need to ask. */
+  hasDora: boolean;
+};
 
 type Props = {
   game?: GameFacts;
@@ -153,55 +157,59 @@ export const ContextStep = ({
           />
         </Section>
 
-        <Section>
-          {!game && (
-            <>
-              <SettingRow label={t.seatWind}>
-                <View style={styles.winds}>
-                  <SegmentedControl
-                    label={t.seatWind}
-                    options={windOptions}
-                    value={context.seatWind}
-                    onChange={seatWind => onChangeContext({ seatWind })}
-                  />
-                </View>
-              </SettingRow>
-              <SettingRow label={t.roundWind}>
-                <View style={styles.winds}>
-                  <SegmentedControl
-                    label={t.roundWind}
-                    options={windOptions}
-                    value={context.roundWind}
-                    onChange={roundWind => onChangeContext({ roundWind })}
-                  />
-                </View>
-              </SettingRow>
-            </>
-          )}
-          <DoraRow
-            label={t.doraIndicators}
-            removeHint={t.tapToRemove}
-            tiles={context.doraIndicators}
-            onAdd={() => setPicker('doraIndicators')}
-            onChange={doraIndicators => onChangeContext({ doraIndicators })}
-          />
-          {hasRiichi && (
-            <DoraRow
-              label={t.uraDoraIndicators}
-              removeHint={t.tapToRemove}
-              tiles={context.uraDoraIndicators}
-              onAdd={() => setPicker('uraDoraIndicators')}
-              onChange={uraDoraIndicators => onChangeContext({ uraDoraIndicators })}
-            />
-          )}
-          {!game && (
-            <CounterRow
-              label={t.honba}
-              value={context.honba}
-              onChange={honba => onChangeContext({ honba })}
-            />
-          )}
-        </Section>
+        {(!game?.hasDora || hasRiichi) && (
+          <Section>
+            {!game && (
+              <>
+                <SettingRow label={t.seatWind}>
+                  <View style={styles.winds}>
+                    <SegmentedControl
+                      label={t.seatWind}
+                      options={windOptions}
+                      value={context.seatWind}
+                      onChange={seatWind => onChangeContext({ seatWind })}
+                    />
+                  </View>
+                </SettingRow>
+                <SettingRow label={t.roundWind}>
+                  <View style={styles.winds}>
+                    <SegmentedControl
+                      label={t.roundWind}
+                      options={windOptions}
+                      value={context.roundWind}
+                      onChange={roundWind => onChangeContext({ roundWind })}
+                    />
+                  </View>
+                </SettingRow>
+              </>
+            )}
+            {!game?.hasDora && (
+              <DoraRow
+                label={t.doraIndicators}
+                removeHint={t.tapToRemove}
+                tiles={context.doraIndicators}
+                onAdd={() => setPicker('doraIndicators')}
+                onChange={doraIndicators => onChangeContext({ doraIndicators })}
+              />
+            )}
+            {hasRiichi && (
+              <DoraRow
+                label={t.uraDoraIndicators}
+                removeHint={t.tapToRemove}
+                tiles={context.uraDoraIndicators}
+                onAdd={() => setPicker('uraDoraIndicators')}
+                onChange={uraDoraIndicators => onChangeContext({ uraDoraIndicators })}
+              />
+            )}
+            {!game && (
+              <CounterRow
+                label={t.honba}
+                value={context.honba}
+                onChange={honba => onChangeContext({ honba })}
+              />
+            )}
+          </Section>
+        )}
       </Screen>
 
       {picker && (

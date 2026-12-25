@@ -1,9 +1,10 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { DoraSheet } from '@/components/game/dora-sheet';
 import { DrawSheet } from '@/components/game/draw-sheet';
 import { GameLog } from '@/components/game/game-log';
 import { GameSetup } from '@/components/game/game-setup';
@@ -40,7 +41,7 @@ import { load, save } from '@/lib/storage';
 import { playerCount } from '@/lib/tiles';
 
 type GameView = 'table' | 'setup' | 'log';
-type SheetName = 'draw' | 'seats' | 'more' | 'adjust' | 'penalty' | 'undo';
+type SheetName = 'draw' | 'dora' | 'seats' | 'more' | 'adjust' | 'penalty' | 'undo';
 /** The win being entered. `from` is undefined until it has been chosen. */
 type WinInProgress = { player: number; from: number | null | undefined };
 
@@ -71,6 +72,8 @@ export default function GameScreen() {
   const [winInProgress, setWinInProgress] = useState<WinInProgress | null>(null);
   /** The round waiting to be confirmed. */
   const [pending, setPending] = useState<Round | null>(null);
+  /** The indicators before the latest round was confirmed, in case it is undone. */
+  const lastDora = useRef<{ rounds: number; dora: string[] } | null>(null);
   const [notice, setNotice] = useState<'linkCopied' | 'shareFailed' | null>(null);
 
   useEffect(() => {
@@ -166,11 +169,20 @@ export default function GameScreen() {
   };
 
   const confirm = (round: Round) => {
-    // A correction can be made in the middle of a round, so riichi stay declared.
-    const riichi = round.type === 'adjust' ? game.riichi : [];
-    update({ ...game, rounds: [...game.rounds, round], riichi });
+    const rounds = [...game.rounds, round];
+    // A correction can be made in the middle of a round, which then goes on.
+    update(round.type === 'adjust' ? { ...game, rounds } : { ...game, rounds, riichi: [], dora: [] });
+    lastDora.current = { rounds: rounds.length, dora: game.dora };
     setPending(null);
     setNotice(null);
+  };
+
+  const doraBefore = (last: Round): string[] => {
+    if (last.type === 'adjust') return game.dora;
+    if (lastDora.current?.rounds === game.rounds.length) return lastDora.current.dora;
+    // After a reload, a scanned win still knows them.
+    const wins = last.type === 'win' ? last.wins : [];
+    return wins.find(win => win.hand)?.hand?.doraIndicators ?? [];
   };
 
   const undo = () => {
@@ -180,6 +192,7 @@ export default function GameScreen() {
       ...game,
       rounds: game.rounds.slice(0, -1),
       riichi: 'riichi' in last ? last.riichi : game.riichi,
+      dora: doraBefore(last),
       ended: false,
     });
     setSheet(null);
@@ -197,14 +210,17 @@ export default function GameScreen() {
       seatWind: seatWind(player, table),
       roundWind: windAt(table.wind),
       honba: table.honba,
-      doraIndicators: earlier?.doraIndicators ?? [],
+      doraIndicators: game.dora.length > 0 ? game.dora : earlier?.doraIndicators ?? [],
       uraDoraIndicators: earlier?.uraDoraIndicators ?? [],
     });
   };
 
   if (flow.step && winInProgress) {
     return (
-      <HandSteps flow={flow} game={{ hasRiichi: game.riichi.includes(winInProgress.player) }} />
+      <HandSteps flow={flow} game={{
+          hasRiichi: game.riichi.includes(winInProgress.player),
+          hasDora: game.dora.length > 0,
+        }} />
     );
   }
 
@@ -323,6 +339,7 @@ export default function GameScreen() {
         onMore={() => setSheet('more')}
         onEnd={() => update({ ...game, ended: true })}
         onSeats={() => setSheet('seats')}
+        onDora={() => setSheet('dora')}
       />
       {winSheet}
       {undoSheet}
@@ -345,6 +362,14 @@ export default function GameScreen() {
             setSheet(null);
             update({ ...game, ended: true });
           }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet === 'dora' && (
+        <DoraSheet
+          mode={game.rules.mode}
+          dora={game.dora}
+          onChange={dora => update({ ...game, dora })}
           onClose={() => setSheet(null)}
         />
       )}
