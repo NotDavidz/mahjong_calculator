@@ -21,6 +21,9 @@ export const TILES_BY_SUIT: Record<Suit, string[]> = {
   honors: HONORS,
 };
 
+/** False for a face-down tile, which the scanner can report but a player cannot hold. */
+export const isTile = (name: string): boolean => ALL_TILES.includes(name);
+
 export const sortTiles = (tiles: string[]): string[] =>
   [...tiles].sort((a, b) => ALL_TILES.indexOf(a) - ALL_TILES.indexOf(b));
 

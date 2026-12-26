@@ -4,6 +4,7 @@ const en = {
   title: 'Mahjong Calculator',
   back: 'Back',
   cancel: 'Cancel',
+  startOver: 'Start Over',
   steps: { edit: 'Your tiles', result: 'Score' },
 
   // Scan
@@ -59,7 +60,7 @@ const en = {
   lastDiscard: 'Last Discard',
   firstTurn: 'First Turn',
   none: 'None',
-  dora: 'Dora',
+  doraIndicator: 'Dora Indicator',
   doraIndicators: 'Dora Indicators',
   uraDoraIndicators: 'Ura Indicators',
   seatWind: 'Seat Wind',
@@ -177,6 +178,7 @@ const en = {
   },
 
   errors: {
+    crashed: 'Something went wrong',
     invalidHand: 'Invalid Hand',
     cameraPermission: 'Camera permission is required to scan a hand.',
     cameraUnavailable: 'The camera could not be started. Try uploading a photo instead.',
@@ -202,6 +204,7 @@ const zh: Translation = {
   title: '日麻计分器',
   back: '返回',
   cancel: '取消',
+  startOver: '重新开始',
   steps: { edit: '你的手牌', result: '得分' },
 
   scanWithCamera: '扫描手牌',
@@ -254,7 +257,7 @@ const zh: Translation = {
   lastDiscard: '河底捞鱼',
   firstTurn: '第一巡',
   none: '无',
-  dora: '宝牌',
+  doraIndicator: '宝牌指示牌',
   doraIndicators: '宝牌指示牌',
   uraDoraIndicators: '里宝牌指示牌',
   seatWind: '自风',
@@ -367,6 +370,7 @@ const zh: Translation = {
   },
 
   errors: {
+    crashed: '出错了',
     invalidHand: '无效手牌',
     cameraPermission: '需要相机权限才能扫描手牌。',
     cameraUnavailable: '无法启动相机，请改为上传照片。',

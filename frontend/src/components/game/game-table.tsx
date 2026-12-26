@@ -123,18 +123,20 @@ export const GameTable = ({
               onPress={onDora}
               style={styles.dora}
             >
-              {game.dora.length > 0 ? (
-                game.dora.map((tile, index) => (
-                  <Tile key={index} name={tile} width={game.dora.length > 2 ? 24 : 34} />
-                ))
-              ) : (
-                <>
+              <View style={styles.doraTiles}>
+                {game.dora.length > 0 ? (
+                  game.dora.map((tile, index) => (
+                    <Tile key={index} name={tile} width={game.dora.length > 2 ? 24 : 34} />
+                  ))
+                ) : (
                   <View style={styles.noDora}>
                     <Icon name="plus" color={Colors.onFeltMuted} size={18} />
                   </View>
-                  <Text style={styles.doraLabel}>{t.dora}</Text>
-                </>
-              )}
+                )}
+              </View>
+              <Text style={styles.doraLabel}>
+                {game.dora.length > 1 ? t.doraIndicators : t.doraIndicator}
+              </Text>
             </TouchableOpacity>
           </View>
           <View style={seats[1] === null ? styles.emptySide : styles.side}>{seat(1)}</View>
@@ -276,14 +278,12 @@ const styles = StyleSheet.create({
   counter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   counterValue: { fontFamily: Fonts.display, fontSize: 28, lineHeight: 32, color: Colors.selected },
   zero: { color: Colors.onFeltMuted },
-  dora: {
+  dora: { alignItems: 'center', gap: 4, minHeight: 48 },
+  doraTiles: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    minHeight: 48,
-    minWidth: 48,
     // Three to a row at the smaller size.
     maxWidth: 88,
   },
@@ -297,7 +297,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doraLabel: { marginLeft: 4, fontFamily: Fonts.strong, fontSize: 15, color: Colors.onFeltMuted },
+  doraLabel: {
+    fontFamily: Fonts.strong,
+    fontSize: 13,
+    color: Colors.onFeltMuted,
+    textAlign: 'center',
+  },
   stop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stopText: {
     flex: 1,

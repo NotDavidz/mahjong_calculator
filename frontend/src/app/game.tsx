@@ -40,6 +40,8 @@ import { shareLink } from '@/lib/share';
 import { load, save } from '@/lib/storage';
 import { playerCount } from '@/lib/tiles';
 
+export { ErrorScreen as ErrorBoundary } from '@/components/error-screen';
+
 type GameView = 'table' | 'setup' | 'log';
 type SheetName = 'draw' | 'dora' | 'seats' | 'more' | 'adjust' | 'penalty' | 'undo';
 /** The win being entered. `from` is undefined until it has been chosen. */
@@ -236,7 +238,10 @@ export default function GameScreen() {
       onChooseFrom={from => setWinInProgress({ ...winInProgress, from })}
       onEnterTiles={enterTiles}
       onEnterValue={addWin}
-      onClose={() => !flow.loading && setWinInProgress(null)}
+      onClose={() => {
+        flow.cancel();
+        setWinInProgress(null);
+      }}
     />
   );
 

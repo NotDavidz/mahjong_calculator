@@ -92,7 +92,6 @@ export const CameraStep = ({ t, loading, notice, onCapture, onClose }: Props) =>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={t.cancel}
-          disabled={loading}
           onPress={onClose}
           style={styles.close}
         >

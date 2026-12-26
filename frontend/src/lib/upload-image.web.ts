@@ -4,6 +4,7 @@ export const uploadImage = async (
   uri: string
 ): Promise<{ status: number; body: string }> => {
   const image = await (await fetch(uri)).blob();
+  URL.revokeObjectURL(uri);
   const form = new FormData();
   form.append('file', image, 'hand.jpg');
 

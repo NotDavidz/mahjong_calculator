@@ -14,6 +14,8 @@ import type { Translation } from '@/i18n/translations';
 import { getYakuName } from '@/i18n/yaku';
 import { parseMeld, parseTiles, type YakuGuideEntry } from '@/lib/yaku-guide';
 
+export { ErrorScreen as ErrorBoundary } from '@/components/error-screen';
+
 type Tab = 'yaku' | 'scoring' | 'rules';
 
 const GROUPS = ['1', '2', '3', 'yakuman'] as const;
