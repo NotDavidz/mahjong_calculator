@@ -7,9 +7,12 @@ import { ALL_TILES, choiceOf, createMeld, playerCount } from './tiles.ts';
  * and for saving the game on the device.
  *
  * Links must keep working, so the lists below may only be added to at the end.
- * Any other change to the format needs a new VERSION.
+ * Any other change to the format needs a new version.
+ *
+ * Version 2 adds the dora indicators of the round being played. It is only used
+ * when there are any, so that older copies of the app can read all other links.
  */
-const VERSION = 1;
+const VERSIONS = [1, 2];
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const MODES: GameMode[] = ['four', 'sanma', 'three'];
 const ROUND_TYPES = ['win', 'draw', 'abort', 'penalty', 'adjust'] as const;
@@ -229,9 +232,9 @@ const readRound = (r: Reader, players: number) => (): Round => {
   return { type, riichi, from: from === 0 ? null : from - 1, wins };
 };
 
-export const encodeGame = ({ rules, names, day, rounds, riichi, ended }: Game): string => {
+export const encodeGame = ({ rules, names, day, rounds, riichi, dora, ended }: Game): string => {
   const w = new Writer();
-  w.uint(VERSION, 4);
+  w.uint(dora.length > 0 ? 2 : 1, 4);
   w.uint(MODES.indexOf(rules.mode), 2);
   w.flag(rules.winds === 1);
   w.flag(rules.bust);
@@ -243,6 +246,7 @@ export const encodeGame = ({ rules, names, day, rounds, riichi, ended }: Game): 
   w.number(day);
   w.flag(ended);
   writePlayers(w, riichi, names.length);
+  if (dora.length > 0) w.list(dora, writeTile(w));
   w.list(rounds, writeRound(w, names.length));
   const text = w.toString();
   return text + checksum(text);
@@ -254,7 +258,8 @@ export const decodeGame = (code: string): Game => {
   if (!text || checksum(text) !== code.slice(-2)) throw new BadCodeError();
 
   const r = new Reader(text);
-  if (r.uint(4) !== VERSION) throw new BadCodeError();
+  const version = r.uint(4);
+  if (!VERSIONS.includes(version)) throw new BadCodeError();
   const mode = r.pick(MODES, r.uint(2));
   const players = playerCount(mode);
   const rules: Rules = {
@@ -281,6 +286,7 @@ export const decodeGame = (code: string): Game => {
     day: r.number(),
     ended: r.flag(),
     riichi: readPlayers(r, players),
+    dora: version >= 2 ? r.list(readTile(r)) : [],
     rounds: r.list(readRound(r, players)),
   };
 };

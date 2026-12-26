@@ -13,6 +13,7 @@ import {
 } from '../src/lib/scoring.ts';
 import {
   groupBySuit,
+  isTile,
   isUsedUp,
   meldDisplayTiles,
   meldFromTile,
@@ -104,4 +105,8 @@ test('English yaku names all read "Meaning (Romaji)"', () => {
     assert.match(en, /^[A-Z][A-Za-z -]+ \([A-Z][A-Za-z ]+\)$/);
     assert.doesNotMatch(zh, /[A-Za-z]/);
   }
+});
+
+test('a face-down tile is not one a player can hold', () => {
+  assert.deepEqual(['back', '0p', 'chun', '1m'].filter(isTile), ['0p', 'chun', '1m']);
 });

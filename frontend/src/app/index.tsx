@@ -12,6 +12,8 @@ import { wakeServer } from '@/lib/api';
 import { load, save } from '@/lib/storage';
 import type { GameMode } from '@/types';
 
+export { ErrorScreen as ErrorBoundary } from '@/components/error-screen';
+
 /** Home, and the calculator for a single hand. */
 export default function IndexScreen() {
   const lang = useLocale();
@@ -54,6 +56,7 @@ export default function IndexScreen() {
       loading={flow.loading}
       notice={flow.notice}
       onStart={source => flow.begin(source, { mode })}
+      onCancel={flow.cancel}
       onOpenGame={() => router.push('/game')}
       onOpenRules={() => router.push('/rules')}
     />

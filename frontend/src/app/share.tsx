@@ -11,6 +11,8 @@ import { useLocale } from '@/i18n/locale';
 import { replay, type Game } from '@/lib/game';
 import { decodeGame } from '@/lib/game-code';
 
+export { ErrorScreen as ErrorBoundary } from '@/components/error-screen';
+
 const readLink = (): Game | null => {
   // Shared links open in the browser, also on phones that have the app.
   if (Platform.OS !== 'web') return null;

@@ -76,6 +76,8 @@ export type Game = {
   rounds: Round[];
   /** Who has declared riichi in the round being played. */
   riichi: number[];
+  /** The dora indicators of the round being played. */
+  dora: string[];
   /** Ended by hand rather than by the rules. */
   ended: boolean;
 };

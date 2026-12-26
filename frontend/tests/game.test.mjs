@@ -25,7 +25,7 @@ const draw = (tenpai, riichi = [], nagashi = []) => ({ type: 'draw', tenpai, rii
 const game = (mode, rounds, rules = {}) => ({
   rules: { ...defaultRules(mode), ...rules },
   names: Array(mode === 'four' ? 4 : 3).fill(''),
-  day: 20000, rounds, riichi: [], ended: false,
+  day: 20000, rounds, riichi: [], dora: [], ended: false,
 });
 const deltas = (before, round) => playRound(before, round).deltas;
 const next = (before, round) => {
@@ -191,13 +191,21 @@ const detailed = {
     { type: 'win', riichi: [0, 2], from: 2, wins: [{ player: 0, ...value(26, 40, 2), hand }] },
     { type: 'adjust', deltas: [-1200, 0, 100000] },
   ], { extraWind: true, bust: false, uma: 3 }),
-  names: ['Aki', '小林', 'Zoë 🀄'], riichi: [1], ended: true,
+  names: ['Aki', '小林', 'Zoë 🀄'], riichi: [1], dora: ['0p', 'pei'], ended: true,
 };
 
 test('a game survives being turned into a link', () => {
   const code = encodeGame(detailed);
   assert.match(code, /^[\w-]+$/);
   assert.deepEqual(decodeGame(code), detailed);
+});
+
+test('links from before the dora were stored still work, and are still made', () => {
+  const old = 'ESae5II4k2bJhyJU3jFmTBuG-aph0JE2TbpEsBBWJF4IrBCDMNPSSabcIJu7gABDAvQg_BAgIA8D';
+  const decoded = decodeGame(old);
+  assert.deepEqual(decoded.names, ['Aki', 'Ben', 'Chloe', 'Dai']);
+  assert.deepEqual(decoded.dora, []);
+  assert.equal(encodeGame(decoded), old);
 });
 
 test('damaged links are refused', () => {

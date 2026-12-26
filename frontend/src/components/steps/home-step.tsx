@@ -25,6 +25,7 @@ type Props = {
   mode: GameMode;
   onChangeMode: (mode: GameMode) => void;
   onStart: (source: HandSource) => void;
+  onCancel: () => void;
   onOpenGame: () => void;
   onOpenRules: () => void;
 };
@@ -38,6 +39,7 @@ export const HomeStep = ({
   mode,
   onChangeMode,
   onStart,
+  onCancel,
   onOpenGame,
   onOpenRules,
 }: Props) => {
@@ -117,7 +119,10 @@ export const HomeStep = ({
           />
         </View>
         {loading ? (
-          <SlowHint message={t.slowServer} color={Colors.onFeltMuted} />
+          <>
+            <SlowHint message={t.slowServer} color={Colors.onFeltMuted} />
+            <Button label={t.cancel} variant="quiet" onPress={onCancel} />
+          </>
         ) : (
           <PhotoGuide t={t} />
         )}
